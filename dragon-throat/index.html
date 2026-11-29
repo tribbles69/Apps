@@ -133,10 +133,13 @@ select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;
       <label for="target" style="font-size:15px">Level every render to</label>
       <select id="target">
         <option value="off">Off: leave peaks at full scale</option>
-        <option value="-14">−14 LUFS (loud)</option>
+        <option value="-8">−8 LUFS</option>
+        <option value="-10">−10 LUFS</option>
+        <option value="-12">−12 LUFS</option>
+        <option value="-14">−14 LUFS (streaming playback reference)</option>
         <option value="-16">−16 LUFS</option>
-        <option value="-18" selected>−18 LUFS (typical game SFX)</option>
-        <option value="-23">−23 LUFS (broadcast)</option>
+        <option value="-18" selected>−18 LUFS</option>
+        <option value="-23">−23 LUFS (EBU R128 broadcast)</option>
       </select>
       <div class="meter"><div id="lufsbar"></div></div>
       <p class="smpname" id="lufs">Render something to measure it.</p>
