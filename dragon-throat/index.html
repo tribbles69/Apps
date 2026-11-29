@@ -36,6 +36,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
 .chips button{font-weight:500}
 .chiphead{width:100%;font:600 15px Cinzel,serif;color:var(--ember);margin:10px 0 0}
+.chiphead.sub{font:500 13px Inter,sans-serif;color:var(--mute);margin:4px 0 0}
 .anote{font-size:14px;color:var(--mute);margin:4px 0 0;max-width:70ch}
 .chips button[aria-pressed=true]{border-color:var(--ember);color:var(--ember)}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
@@ -207,58 +208,67 @@ function pct(v){return Math.round(v*100)+'%'}
 function pitchHz(v){return 12*Math.pow(400/12,v)}
 function hzToV(h){return Math.log(h/12)/Math.log(400/12)}
 
-const P={
- 'Roar':{inhale:.5,inhaleLen:.55,curves:{jaw:[.35,.95,.45,.9,.75,.4],thr:[.5,.55,.45,.55,.5,.45],pit:[.45,.55,.5,.55,.5,.4]},nose:0.15,nasLen:1.2,coil:0.2,dual:0.4,src:'folds',pitch:hzToV(55),sweep:.5,rasp:.6,breath:.3,size:3.5,throat:4,mouth:.8,dur:2.6,wet:.4,crest:0,crestLen:1.5,sub:.4,subF:28,cave:.35},
- 'Growl':{flutter:.3,flutRate:30,pouch:0.25,pouchSize:0.45,curves:{jaw:[.5,.55,.6,.55,.6,.5],thr:[.6,.5,.4,.35,.4,.5],pit:[.5,.5,.48,.5,.47,.45]},nose:0.3,nasLen:1,coil:0.2,dual:0.75,src:'folds',pitch:hzToV(32),sweep:.1,rasp:.9,breath:.2,size:2.6,throat:3,mouth:.3,dur:3,wet:.5,crest:0,crestLen:1.5,sub:.5,subF:30,cave:.2},
- 'Boom':{chest:.6,chestF:35,pouch:0.8,pouchSize:0.6,nose:0.4,nasLen:1.6,coil:0.3,dual:0.3,src:'boom',pitch:hzToV(30),sweep:.15,rasp:.1,breath:.05,size:4,throat:6,mouth:0,dur:3.5,wet:.6,crest:0,crestLen:1.5,sub:.8,subF:25,cave:.45},
- 'Crest honk':{side:.25,sideSt:7,nose:0.2,nasLen:1.2,coil:0.2,dual:0.2,src:'syrinx',pitch:hzToV(90),sweep:.25,rasp:.1,breath:.1,size:1.5,throat:2.5,mouth:.5,dur:2.2,wet:.3,crest:.8,crestLen:2,sub:.2,subF:30,cave:.4},
- 'Shriek':{side:.45,sideSt:3,nose:0,nasLen:0.5,coil:0,dual:0.3,src:'syrinx',pitch:hzToV(230),sweep:.6,rasp:.5,breath:.35,size:.6,throat:1.5,mouth:.9,dur:1.4,wet:.25,crest:0,crestLen:1,sub:0,subF:40,cave:.3},
- 'Hiss':{turb:1,nose:0,nasLen:1,coil:0,dual:0,src:'breath',pitch:hzToV(60),sweep:0,rasp:0,breath:1,size:2,throat:3,mouth:.9,dur:1.6,wet:.3,crest:0,crestLen:1,sub:0,subF:30,cave:.2},
- 'Snort':{flutter:.7,flutRate:22,inhale:.4,inhaleLen:.35,curves:{jaw:[.6,.6,.6,.6,.6,.6],thr:[.4,.6,.5,.5,.5,.5],pit:[.6,.5,.45,.4,.4,.4]},nose:1,nasLen:1.2,coil:.3,dual:.3,src:'folds',pitch:hzToV(70),sweep:.2,rasp:.7,breath:.8,size:2,throat:3,mouth:0,dur:1,wet:.3,crest:0,crestLen:1,sub:.3,subF:35,cave:.25},
- 'Ankylosaur hum':{chest:.4,chestF:40,pouch:0.35,pouchSize:0.5,nose:.9,nasLen:2.6,coil:.9,dual:.2,src:'boom',pitch:hzToV(38),sweep:.1,rasp:.15,breath:.1,size:2.5,throat:4,mouth:0,dur:3,wet:.45,crest:0,crestLen:1,sub:.5,subF:30,cave:.35},
- 'Alduin':{trach:4,inhale:.7,inhaleLen:.9,chest:.5,chestF:32,pouch:0.4,pouchSize:0.7,curves:{jaw:[.3,.7,1,.9,.8,.5],thr:[.45,.55,.65,.6,.55,.45],pit:[.42,.52,.58,.55,.5,.38]},nose:0.3,nasLen:2,coil:0.3,dual:0.5,src:'folds',pitch:hzToV(24),sweep:.35,rasp:.75,breath:.25,size:5,throat:7,mouth:.6,dur:4,wet:.45,crest:.25,crestLen:2.6,sub:.9,subF:22,cave:.6}
+/* ---------- two layers: a CREATURE (anatomy) and a CALL (performance) ---------- */
+const DEF={couple:.5,turb:.4,soft:.4,pouch:0,pouchSize:.5,dist:0,trach:0,side:0,sideSt:7,chest:0,chestF:45,inhale:0,inhaleLen:.6,flutter:0,flutRate:25,crest:0,crestLen:1.5,nose:0,nasLen:1.2,coil:.2,dual:.3,sub:.3,subF:28,cave:.35,through:0,blend:0,sRate:1};
+const ANATK=['src','size','trach','throat','wet','soft','nose','nasLen','coil','pouch','pouchSize','chest','chestF','crest','crestLen','side','sideSt','couple','sub','subF'];
+const PERFK=['sweep','rasp','breath','dual','mouth','dur','inhale','inhaleLen','flutter','flutRate','turb'];
+const ROOMK=['cave','dist','through','blend','sRate'];
+const CREATURES={
+ 'Dragon':{hz:55,call:'Roar',src:'folds',size:3.5,trach:0,throat:4,wet:.4,soft:.4,nose:.15,nasLen:1.2,coil:.2,pouch:.15,pouchSize:.5,chest:.2,chestF:35,crest:0,crestLen:1.5,side:0,sideSt:7,couple:.5,sub:.4,subF:28},
+ 'Alduin':{hz:24,call:'Roar',src:'folds',size:5,trach:4,throat:7,wet:.45,soft:.45,nose:.3,nasLen:2,coil:.3,pouch:.4,pouchSize:.7,chest:.5,chestF:32,crest:.25,crestLen:2.6,side:0,sideSt:7,couple:.5,sub:.9,subF:22},
+ 'Wyvern':{hz:110,call:'Shriek',src:'syrinx',size:1.5,trach:.8,throat:2.5,wet:.3,soft:.35,nose:.2,nasLen:1.2,coil:.2,pouch:0,pouchSize:.5,chest:.1,chestF:50,crest:.5,crestLen:2,side:.25,sideSt:7,couple:.5,sub:.2,subF:30},
+ 'T. rex':{anat:1,hz:36,call:'Boom',src:'folds',size:2.6,trach:2,throat:5,wet:.5,soft:.5,nose:.35,nasLen:1.2,coil:.1,pouch:.8,pouchSize:.72,chest:.5,chestF:30,crest:0,crestLen:1,side:0,sideSt:7,couple:.5,sub:.5,subF:22,
+   note:'Adult, about 12 m. Airway from a ~1.5 m skull plus neck, with a windpipe below. Starts on a closed-mouth Boom through a throat pouch, the call style that birds and crocodiles suggest. Hiss gives the crocodile-style threat display. Its inner ear points to hearing tuned low (best near 600 Hz, top end ~2 kHz), so the voice is kept dark.'},
+ 'Velociraptor':{anat:1,hz:220,call:'Shriek',src:'syrinx',size:.45,trach:.2,throat:1.5,wet:.3,soft:.4,nose:.1,nasLen:.2,coil:0,pouch:0,pouchSize:.5,chest:.1,chestF:90,crest:0,crestLen:1,side:.3,sideSt:5,couple:.5,sub:0,subF:40,
+   note:'About 2 m long and ~15 kg, with a ~24 cm skull, so the airway is under half a metre. Assumes a bird-like syrinx, which is a guess. Pitched for the 1–3 kHz range its small relatives (troodontids) heard best.'},
+ 'Parasaurolophus':{anat:1,hz:48,call:'Honk',src:'folds',size:2,trach:1.5,throat:3,wet:.45,soft:.4,nose:.95,nasLen:2.8,coil:.1,pouch:.2,pouchSize:.5,chest:.3,chestF:40,crest:.65,crestLen:3,side:0,sideSt:7,couple:.5,sub:.25,subF:30,
+   note:'The crest holds the nasal passage, a looped tube a few metres long. Weishampel (1981) worked out a fundamental of about 48 Hz for it, so the crest tube is tuned near that.'},
+ 'Euoplocephalus':{anat:1,hz:70,call:'Hum',src:'folds',size:1.2,trach:.8,throat:3,wet:.5,soft:.45,nose:.95,nasLen:2,coil:.95,pouch:.3,pouchSize:.45,chest:.35,chestF:42,crest:0,crestLen:1,side:0,sideSt:7,couple:.5,sub:.3,subF:30,
+   note:'Ankylosaur, about 6 m. Its nasal passages loop like a crazy straw, which may have resonated as a “nasal roar”. A related ankylosaur preserves a large, bird-like voice box.'},
+ 'Triceratops':{anat:1,hz:32,call:'Boom',src:'folds',size:3,trach:1.5,throat:6,wet:.72,soft:.5,nose:.3,nasLen:1,coil:.1,pouch:.6,pouchSize:.8,chest:.6,chestF:28,crest:0,crestLen:1,side:0,sideSt:7,couple:.5,sub:.6,subF:20,
+   note:'A ~2.5 m skull on a short neck. Of the dinosaurs measured, its inner ear points to the lowest best hearing (about 290 Hz, top end ~1.6 kHz). So: very low, very dark.'},
+ 'Sauropod':{anat:1,hz:25,call:'Boom',src:'folds',size:1.6,trach:8,throat:4,wet:.6,soft:.5,nose:.4,nasLen:1,coil:0,pouch:.3,pouchSize:.9,chest:.7,chestF:22,crest:0,crestLen:1,side:0,sideSt:7,couple:.5,sub:.8,subF:18,
+   note:'Brachiosaurus-type, with a neck ~9 m long, so the windpipe is pushed to the 8 m maximum. How sauropods called is unknown. This is the plain physics of that neck.'}
 };
-
-
-/* anatomy-based presets: sizes from fossils, brightness from inner-ear hearing estimates */
-const ANAT={
- 'T. rex':{note:'Adult, about 12 m. Airway from a ~1.5 m skull plus neck, with a windpipe below. Closed-mouth boom through a throat pouch, the call style that birds and crocodiles suggest. Its inner ear points to hearing tuned low (best near 600 Hz, top end ~2 kHz), so the voice is kept dark.',
-   src:'folds',pitch:hzToV(20),sweep:.1,rasp:.3,breath:.15,dual:.3,couple:.5,turb:.3,size:2.6,trach:2,throat:5,mouth:0,dur:3.5,inhale:.4,inhaleLen:.8,flutter:0,wet:.5,soft:.5,pouch:.8,pouchSize:.72,chest:.5,chestF:30,crest:0,crestLen:1,nose:.35,nasLen:1.2,coil:.1,sub:.5,subF:22,cave:.25,
-   curves:{jaw:[.6,.6,.6,.6,.6,.6],thr:[.5,.5,.5,.5,.5,.5],pit:[.46,.52,.55,.53,.5,.44],ton:[.5,.5,.5,.5,.5,.5]}},
- 'T. rex hiss':{note:'The threat display crocodiles still use: an open-mouthed hiss with no voicing, through the same ~2.6 m airway.',
-   src:'breath',pitch:hzToV(40),sweep:0,rasp:0,breath:1,dual:0,couple:.5,turb:.8,size:2.6,trach:2,throat:3,mouth:.85,dur:1.8,inhale:.6,inhaleLen:.7,flutter:0,wet:.5,soft:.4,pouch:0,pouchSize:.5,chest:.15,chestF:30,crest:0,crestLen:1,nose:.2,nasLen:1.2,coil:.1,sub:0,subF:25,cave:.2,
-   curves:{jaw:[.7,.9,1,1,.9,.6],thr:[.4,.35,.35,.35,.4,.5],pit:[.5,.5,.5,.5,.5,.5],ton:[.6,.6,.6,.6,.6,.6]}},
- 'Velociraptor':{note:'About 2 m long and ~15 kg, with a ~24 cm skull, so the airway is under half a metre. Small birds tend to call with the mouth open. Assumes a bird-like syrinx, which is a guess. Pitched for the 1–3 kHz range its small relatives (troodontids) heard best.',
-   src:'syrinx',pitch:hzToV(380),sweep:.45,rasp:.4,breath:.3,side:.3,sideSt:5,couple:.5,turb:.4,size:.45,trach:.2,throat:1.5,mouth:.75,dur:1.2,inhale:.2,inhaleLen:.25,flutter:0,wet:.3,soft:.4,pouch:0,pouchSize:.5,chest:.1,chestF:90,crest:0,crestLen:1,nose:.1,nasLen:.2,coil:0,sub:0,subF:40,cave:.2,
-   curves:{jaw:[.5,.9,.8,.9,.7,.5],thr:[.5,.5,.5,.5,.5,.5],pit:[.45,.55,.6,.5,.45,.4],ton:[.55,.6,.55,.5,.5,.45]}},
- 'Parasaurolophus':{note:'The crest holds the nasal passage, a looped tube a few metres long. Weishampel (1981) worked out a fundamental of about 48 Hz for it, so the crest tube is tuned near that. Long nasal passage, mouth mostly shut.',
-   src:'folds',pitch:hzToV(48),sweep:.15,rasp:.15,breath:.15,dual:.2,couple:.5,turb:.3,size:2,trach:1.5,throat:3,mouth:.1,dur:3,inhale:.4,inhaleLen:.6,flutter:0,wet:.45,soft:.4,pouch:.2,pouchSize:.5,chest:.3,chestF:40,crest:.65,crestLen:3,nose:.95,nasLen:2.8,coil:.1,sub:.25,subF:30,cave:.35,
-   curves:{jaw:[.6,.6,.6,.6,.6,.6],thr:[.5,.5,.5,.5,.5,.5],pit:[.48,.53,.55,.54,.52,.48],ton:[.5,.5,.5,.5,.5,.5]}},
- 'Euoplocephalus':{note:'Ankylosaur, about 6 m. Its nasal passages loop like a crazy straw, which may have resonated as a “nasal roar”. A related ankylosaur preserves a large, bird-like voice box. Mouth shut, the sound goes out through the coiled nose.',
-   src:'folds',pitch:hzToV(55),sweep:.1,rasp:.2,breath:.15,dual:.3,couple:.5,turb:.3,size:1.2,trach:.8,throat:3,mouth:0,dur:2.8,inhale:.3,inhaleLen:.5,flutter:.15,flutRate:20,wet:.5,soft:.45,pouch:.3,pouchSize:.45,chest:.35,chestF:42,crest:0,crestLen:1,nose:.95,nasLen:2,coil:.95,sub:.3,subF:30,cave:.3,
-   curves:{jaw:[.6,.6,.6,.6,.6,.6],thr:[.5,.5,.5,.5,.5,.5],pit:[.5,.52,.53,.52,.5,.47],ton:[.5,.5,.5,.5,.5,.5]}},
- 'Triceratops':{note:'A ~2.5 m skull on a short neck. Of the dinosaurs measured, its inner ear points to the lowest best hearing (about 290 Hz, top end ~1.6 kHz). So: very low, very dark, closed-mouth, with a big chest.',
-   src:'folds',pitch:hzToV(18),sweep:.08,rasp:.35,breath:.1,dual:.35,couple:.5,turb:.25,size:3,trach:1.5,throat:6,mouth:0,dur:3.2,inhale:.35,inhaleLen:.8,flutter:.1,flutRate:18,wet:.72,soft:.5,pouch:.6,pouchSize:.8,chest:.6,chestF:28,crest:0,crestLen:1,nose:.3,nasLen:1,coil:.1,sub:.6,subF:20,cave:.25,
-   curves:{jaw:[.6,.6,.6,.6,.6,.6],thr:[.5,.5,.5,.5,.5,.5],pit:[.48,.52,.53,.52,.5,.46],ton:[.5,.5,.5,.5,.5,.5]}},
- 'Sauropod':{note:'Brachiosaurus-type, with a neck ~9 m long, so the windpipe is pushed to the 8 m maximum. That long tube adds closely spaced resonances under a very low voice. How sauropods called is unknown. This is the plain physics of that neck.',
-   src:'folds',pitch:hzToV(14),sweep:.1,rasp:.2,breath:.2,dual:.2,couple:.5,turb:.3,size:1.6,trach:8,throat:4,mouth:.1,dur:5,inhale:.5,inhaleLen:1.4,flutter:0,wet:.6,soft:.5,pouch:.3,pouchSize:.9,chest:.7,chestF:22,crest:0,crestLen:1,nose:.4,nasLen:1,coil:0,sub:.8,subF:18,cave:.35,
-   curves:{jaw:[.6,.6,.6,.6,.6,.6],thr:[.5,.5,.5,.5,.5,.5],pit:[.47,.5,.52,.52,.5,.47],ton:[.5,.5,.5,.5,.5,.5]}}
+const CALLS={
+ 'Roar':{pm:1,sweep:.5,rasp:.6,breath:.3,dual:.4,mouth:.8,dur:2.6,inhale:.5,inhaleLen:.55,flutter:0,flutRate:25,turb:.4,curves:{jaw:[.35,.95,.45,.9,.75,.4],thr:[.5,.55,.45,.55,.5,.45],pit:[.45,.55,.5,.55,.5,.4]}},
+ 'Growl':{pm:.6,sweep:.1,rasp:.9,breath:.2,dual:.75,mouth:.3,dur:3,inhale:0,inhaleLen:.5,flutter:.3,flutRate:30,turb:.4,curves:{jaw:[.5,.55,.6,.55,.6,.5],thr:[.6,.5,.4,.35,.4,.5],pit:[.5,.5,.48,.5,.47,.45]}},
+ 'Boom':{pm:.55,sweep:.12,rasp:.25,breath:.1,dual:.3,mouth:0,dur:3.5,inhale:.35,inhaleLen:.8,flutter:0,flutRate:25,turb:.3,curves:{pit:[.46,.52,.55,.53,.5,.44]},over:c=>{c.pouch=Math.max(c.pouch,.25)}},
+ 'Shriek':{pm:3,sweep:.6,rasp:.5,breath:.35,dual:.3,mouth:.9,dur:1.4,inhale:.2,inhaleLen:.3,flutter:0,flutRate:25,turb:.4,curves:{jaw:[.5,.9,.8,.9,.7,.5],pit:[.45,.55,.6,.5,.45,.4]}},
+ 'Hiss':{pm:1,sweep:0,rasp:0,breath:1,dual:0,mouth:.85,dur:1.6,inhale:.6,inhaleLen:.6,flutter:0,flutRate:25,turb:.8,curves:{jaw:[.7,.9,1,1,.9,.6],thr:[.4,.35,.35,.35,.4,.5],ton:[.6,.6,.6,.6,.6,.6]},over:c=>{c.src='breath';c.sub=0}},
+ 'Snort':{pm:1.2,sweep:.2,rasp:.7,breath:.8,dual:.3,mouth:0,dur:1,inhale:.4,inhaleLen:.35,flutter:.7,flutRate:22,turb:.4,curves:{thr:[.4,.6,.5,.5,.5,.5],pit:[.6,.5,.45,.4,.4,.4]},over:c=>{c.nose=Math.max(c.nose,.9);c.pouch=0;c.sub*=0.5}},
+ 'Honk':{pm:1,sweep:.2,rasp:.12,breath:.12,dual:.2,mouth:.25,dur:2.4,inhale:.35,inhaleLen:.5,flutter:0,flutRate:25,turb:.3,curves:{pit:[.48,.53,.55,.54,.52,.48]},over:c=>{c.nose=Math.max(c.nose,.6)}},
+ 'Hum':{pm:.8,sweep:.08,rasp:.15,breath:.1,dual:.25,mouth:0,dur:3,inhale:.25,inhaleLen:.5,flutter:.1,flutRate:20,turb:.3,curves:{pit:[.5,.52,.53,.52,.5,.47]},over:c=>{c.nose=Math.max(c.nose,.7)}},
+ 'Death':{pm:.9,sweep:.2,rasp:.85,breath:.4,dual:.6,mouth:.7,dur:4.5,inhale:.6,inhaleLen:.9,flutter:.15,flutRate:18,turb:.5,curves:{jaw:[.8,.9,.7,.5,.35,.2],pit:[.55,.5,.4,.3,.2,.1],thr:[.5,.5,.45,.4,.4,.35]}}
 };
-Object.assign(P,ANAT);
+// full settings = creature anatomy + call performance, keeping room and recording settings from 'keep'
+function buildFor(b,callN,keep){const cl=CALLS[callN]||CALLS.Roar,c={...DEF};
+  for(const k of ANATK)if(b[k]!==undefined)c[k]=b[k];
+  for(const k of PERFK)if(cl[k]!==undefined)c[k]=cl[k];
+  c.pitch=hzToV(Math.max(12,Math.min(400,(b.hz||55)*cl.pm)));
+  c.curves=JSON.parse(JSON.stringify({...FLAT,...(cl.curves||{})}));
+  if(cl.over)cl.over(c);
+  if(keep)for(const k of ROOMK)if(keep[k]!==undefined)c[k]=keep[k];
+  return c}
+function deriveBase(st,callN){const b={};for(const k of ANATK)b[k]=st[k]!==undefined?st[k]:(DEF[k]!==undefined?DEF[k]:CREATURES.Dragon[k]);b.hz=pitchHz(st.pitch)/((CALLS[callN]||CALLS.Roar).pm);return b}
+let crName='Dragon',callName='Roar',crBase={...CREATURES.Dragon},edited={a:false,p:false};
+let cur=buildFor(crBase,callName,null);
+let curName='', smp=null, smpName='';
+function nameNow(){return `${crName}${edited.a?'*':''} · ${callName}${edited.p?'*':''}`}
+curName=nameNow();
 
-let cur={couple:.5,turb:.4,soft:.4,pouch:0,pouchSize:.5,dist:0,trach:0,side:0,sideSt:7,chest:0,chestF:45,inhale:0,inhaleLen:.6,flutter:0,flutRate:25,...P['Roar'],through:0,blend:0,sRate:1};cur.curves=JSON.parse(JSON.stringify({...FLAT,...(P['Roar'].curves||{})}));
-let _x, curName='Roar', smp=null, smpName='';
 
 const $=id=>document.getElementById(id);
 for(const [k,l,g,mn,mx,st] of S){
   $(g).insertAdjacentHTML('beforeend',`<div class="row"><label for="s-${k}">${l}</label><output id="o-${k}"></output><input type="range" id="s-${k}" min="${mn}" max="${mx}" step="${st}"></div>`);
 }
-$('chips').innerHTML=Object.keys(P).filter(n=>!ANAT[n]).map(n=>`<button data-p="${n}" aria-pressed="false">${n}</button>`).join('')+'<span class="chiphead">Based on real anatomy</span>'+Object.keys(ANAT).map(n=>`<button data-p="${n}" aria-pressed="false">${n}</button>`).join('');
+{const cb=n=>`<button data-cr="${n}" aria-pressed="false">${n}</button>`,names=Object.keys(CREATURES);
+$('chips').innerHTML='<span class="chiphead">Creature</span>'+names.filter(n=>!CREATURES[n].anat).map(cb).join('')+'<span class="chiphead sub">Based on real anatomy</span>'+names.filter(n=>CREATURES[n].anat).map(cb).join('')+'<span class="chiphead">Call</span>'+Object.keys(CALLS).map(n=>`<button data-call="${n}" aria-pressed="false">${n}</button>`).join('');}
 
 function sync(){
   $('src').value=cur.src;
   for(const [k,,,,,,f] of S){$('s-'+k).value=cur[k];$('o-'+k).textContent=f(+cur[k])}
-  for(const b of $('chips').children)b.setAttribute('aria-pressed',b.dataset.p===curName);
+  for(const b of $('chips').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.cr?b.dataset.cr===crName:b.dataset.call===callName);
 }
 
 /* ---------- the physical model ---------- */
@@ -658,22 +668,31 @@ $('roar').addEventListener('click',go);
 $('play').addEventListener('click',()=>{if(!last){go();return}if(node)stopPlay();else play()});
 $('loop').setAttribute('aria-pressed',looping);
 $('loop').addEventListener('click',()=>{looping=!looping;$('loop').setAttribute('aria-pressed',looping);try{localStorage.setItem('dt-loop',looping?'1':'0')}catch(e){}if(node)node.loop=looping});
-$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curName=b.dataset.p;{const nt=ANAT[curName]&&ANAT[curName].note;$('anote').hidden=!nt;$('anote').textContent=nt?nt+' Estimates from fossils, not recordings.':''}cur={couple:.5,turb:.4,soft:.4,pouch:0,pouchSize:.5,dist:0,trach:0,side:0,sideSt:7,chest:0,chestF:45,inhale:0,inhaleLen:.6,flutter:0,flutRate:25,...P[curName],through:cur.through,blend:cur.blend,sRate:cur.sRate};cur.curves=JSON.parse(JSON.stringify({...FLAT,...(P[curName].curves||{})}));drawCurve();sync();go()});
-$('src').addEventListener('change',e=>{cur.src=e.target.value;curName='Custom';sync();go()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cr){crName=b.dataset.cr;crBase={...CREATURES[crName]};callName=CREATURES[crName].call;edited={a:false,p:false};activeVoice='';
+    const nt=CREATURES[crName].note;$('anote').hidden=!nt;$('anote').textContent=nt?nt+' Estimates from fossils, not recordings.':''}
+  else if(b.dataset.call){callName=b.dataset.call;edited.p=false}
+  cur=buildFor(crBase,callName,cur);curName=nameNow();drawCurve();sync();go()});
+$('src').addEventListener('change',e=>{cur.src=e.target.value;crBase.src=cur.src;edited.a=true;curName=nameNow();sync();go()});
 for(const [k,,,mn,mx,,f] of S){const el=$('s-'+k);
   el.addEventListener('input',()=>{cur[k]=+el.value;$('o-'+k).textContent=f(cur[k]);if(playT<0)drawThroat(-1)});
-  el.addEventListener('change',()=>{curName='Custom';sync();go()});
+  el.addEventListener('change',()=>{
+    if(k==='pitch'){crBase.hz=pitchHz(cur.pitch)/(CALLS[callName]||CALLS.Roar).pm;edited.a=true}
+    else if(ANATK.includes(k)){crBase[k]=cur[k];edited.a=true}
+    else if(PERFK.includes(k))edited.p=true;
+    curName=nameNow();sync();go()});
 }
-$('mutate').addEventListener('click',()=>{
-  for(const [k,,,mn,mx] of S){if(SMP.includes(k))continue;const r=(mx-mn)*0.08;cur[k]=Math.min(mx,Math.max(mn,cur[k]+(Math.random()*2-1)*r))}
-  for(const k in cur.curves)cur.curves[k]=cur.curves[k].map(v=>Math.max(0,Math.min(1,v+(Math.random()*2-1)*0.06)));
-  curName=curName.endsWith('(var)')?curName:curName+' (var)';sync();drawCurve();go();
+$('mutate').addEventListener('click',()=>{ // vary the performance only; the creature's anatomy stays put
+  for(const [k,,,mn,mx] of S){if(!PERFK.includes(k))continue;cur[k]=Math.min(mx,Math.max(mn,cur[k]+(Math.random()*2-1)*(mx-mn)*0.05))}
+  cur.pitch=Math.min(1,Math.max(0,cur.pitch+(Math.random()*2-1)*0.012));
+  for(const k in cur.curves)cur.curves[k]=cur.curves[k].map(v=>Math.max(0,Math.min(1,v+(Math.random()*2-1)*0.05)));
+  curName=nameNow()+' (var)';sync();drawCurve();go();
 });
 $('rand').addEventListener('click',()=>{
-  for(const [k,,,mn,mx] of S)if(!SMP.includes(k))cur[k]=mn+Math.random()*(mx-mn);
-  cur.size=1+Math.random()*4;cur.pitch=hzToV(18+Math.random()*120);cur.src=['larynx','larynx','boom','syrinx'][Math.floor(Math.random()*4)];
-  cur.curves={jaw:FLAT.jaw.map(()=>0.3+Math.random()*0.7),thr:FLAT.thr.map(()=>0.3+Math.random()*0.4),pit:FLAT.pit.map(()=>0.35+Math.random()*0.3),ton:FLAT.ton.map(()=>0.3+Math.random()*0.4)};
-  curName='Random';sync();drawCurve();go();
+  const b={};for(const [k,,,mn,mx] of S)if(ANATK.includes(k))b[k]=mn+Math.random()*(mx-mn);
+  b.src=['folds','folds','larynx','boom','syrinx'][Math.floor(Math.random()*5)];b.size=0.6+Math.random()*4.2;b.hz=18+Math.random()*150;b.trach=Math.random()<0.5?0:Math.random()*5;
+  crBase=b;crName='Random';const cn=Object.keys(CALLS).filter(n=>n!=='Death');callName=cn[Math.floor(Math.random()*cn.length)];edited={a:false,p:false};activeVoice='';$('anote').hidden=true;
+  cur=buildFor(crBase,callName,cur);curName=nameNow();sync();drawCurve();go();
 });
 $('file').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
@@ -689,7 +708,7 @@ $('file').addEventListener('change',async e=>{
     smp=r.getChannelData(0).slice(0);norm(smp,1);smpName=f.name;
     {const mm=loudness(r.getChannelData(0),FS);$('smpname').textContent=f.name+' · '+sec.toFixed(1)+' s'+(dec.duration>10?' (first 10 s)':'')+' · '+mm.I.toFixed(1)+' LUFS, peak '+mm.peak.toFixed(1)+' dBFS'}
     if(!cur.through&&!cur.blend){cur.through=0.6;cur.sRate=0.6}
-    curName='Custom';sync();go();
+    curName=nameNow();sync();go();
   }catch(err){$('smpname').textContent='Could not read that file. Try a WAV or MP3.'}
   e.target.value='';
 });
@@ -715,10 +734,10 @@ function pick(e){const r=cc.getBoundingClientRect(),a=cur.curves[lane],pad=14;
   const u=(e.clientX-r.left-pad)/(r.width-2*pad),v=1-(e.clientY-r.top-pad)/(r.height-2*pad);return [Math.max(0,Math.min(a.length-1,Math.round(u*(a.length-1)))),Math.max(0,Math.min(1,v))]}
 cc.addEventListener('pointerdown',e=>{e.preventDefault();cc.setPointerCapture(e.pointerId);const [i,v]=pick(e);dragI=i;cur.curves[lane][i]=v;drawCurve()});
 cc.addEventListener('pointermove',e=>{if(dragI<0)return;const [,v]=pick(e);cur.curves[lane][dragI]=v;drawCurve()});
-const endDrag=()=>{if(dragI<0)return;dragI=-1;drawCurve();curName='Custom';sync();go()};
+const endDrag=()=>{if(dragI<0)return;dragI=-1;drawCurve();edited.p=true;curName=nameNow();sync();go()};
 cc.addEventListener('pointerup',endDrag);cc.addEventListener('pointercancel',endDrag);
 $('lanes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='creset'){cur.curves[lane]=FLAT[lane].slice();drawCurve();curName='Custom';sync();go();return}
+  if(b.id==='creset'){cur.curves[lane]=FLAT[lane].slice();drawCurve();edited.p=true;curName=nameNow();sync();go();return}
   lane=b.dataset.l;for(const o of $('lanes').querySelectorAll('[data-l]'))o.setAttribute('aria-pressed',o.dataset.l===lane);drawCurve()});
 new ResizeObserver(drawCurve).observe(cc);
 
@@ -784,28 +803,26 @@ function copyP(p){const q={...p};q.curves=JSON.parse(JSON.stringify({...FLAT,...
 function varied(p,amt){const q=copyP(p);
   for(const [k,,,mn,mx] of S){if(SMP.includes(k))continue;q[k]=Math.min(mx,Math.max(mn,q[k]+(Math.random()*2-1)*(mx-mn)*amt))}
   for(const k in q.curves)q.curves[k]=q.curves[k].map(v=>Math.max(0,Math.min(1,v+(Math.random()*2-1)*amt*0.8)));return q}
-const KIT=[
- ['roar',4,p=>varied(p,0.07)],
- ['growl',2,p=>{const q=copyP(p);q.mouth*=0.4;q.rasp=Math.min(1,q.rasp+0.25);q.dual=Math.min(1,q.dual+0.2);q.pitch=hzToV(Math.max(12,pitchHz(q.pitch)*0.75));q.sweep=0.1;q.dur=2.4;q.curves.jaw=[.5,.55,.5,.55,.5,.45];return varied(q,0.05)}],
- ['snort',2,p=>{const q=copyP(p);q.nose=1;q.mouth=0;q.dur=0.9;q.breath=Math.max(q.breath,0.75);q.sweep=0.2;q.pouch=0;q.sub*=0.5;return varied(q,0.06)}],
- ['breath',1,p=>{const q=copyP(p);q.src='breath';q.breath=1;q.dur=2;q.sub*=0.3;q.mouth=Math.max(0.5,q.mouth);return q}],
- ['death',1,p=>{const q=copyP(p);q.dur=Math.min(6,q.dur*1.7);q.rasp=Math.min(1,q.rasp+0.2);q.curves.jaw=[.8,.9,.7,.5,.35,.2];q.curves.pit=[.55,.5,.4,.3,.2,.1];return q}]
-];
+const KIT=[['roar',4,'Roar'],['growl',2,'Growl'],['boom',1,'Boom'],['snort',2,'Snort'],['hiss',1,'Hiss'],['death',1,'Death']];
+function varyPerf(p,amt){const q=copyP(p);
+  for(const [k,,,mn,mx] of S){if(!PERFK.includes(k))continue;q[k]=Math.min(mx,Math.max(mn,q[k]+(Math.random()*2-1)*(mx-mn)*amt))}
+  q.pitch=Math.min(1,Math.max(0,q.pitch+(Math.random()*2-1)*0.01));
+  for(const k in q.curves)q.curves[k]=q.curves[k].map(v=>Math.max(0,Math.min(1,v+(Math.random()*2-1)*amt)));return q}
 let kitFiles=null;
 async function buildKit(){
   if(busy)return;busy=true;$('kit').disabled=true;$('roar').disabled=true;kitFiles=null;
   const base=copyP(cur),name=(typeof profileName==='function'?profileName():'dragon'),jobs=[];
-  for(const [kind,count,fn] of KIT)for(let i=1;i<=count;i++)jobs.push([kind,i,fn]);
+  for(const [kind,count,cn] of KIT)for(let i=1;i<=count;i++)jobs.push([kind,i,cn]);
   const files=[];let bytes=0;
   try{
-    for(let j=0;j<jobs.length;j++){const [kind,i,fn]=jobs[j];
+    for(let j=0;j<jobs.length;j++){const [kind,i,cn]=jobs[j];
       $('status').textContent=`Building kit ${j+1}/${jobs.length}: ${kind} ${i}…`;
       await new Promise(r=>setTimeout(r,20));
-      const q=fn(base);q.dist=0;let y=await cave(render(q,smp),q.cave);
+      const q=varyPerf(cn===callName?base:buildFor(crBase,cn,base),i===1?0:0.05);q.dist=0;let y=await cave(render(q,smp),q.cave);
       const outs=await kitExtras(y,q);
       for(let [suf,yy] of outs){const tv=$('target').value;if(tv!=='off')yy=toTarget(yy,+tv-(suf?6:0)).y;const w=wav(yy);bytes+=w.length;files.push({name:`${name}_${kind}_${String(i).padStart(2,'0')}${suf}.wav`,data:w})}
     }
-    files.push({name:`${name}_voice.json`,data:JSON.stringify({name,format:{rate:FS,bits:BITS},settings:base},null,1)});
+    files.push({name:`${name}_voice.json`,data:JSON.stringify({name,format:{rate:FS,bits:BITS},creature:crBase,call:callName,settings:base},null,1)});
     kitFiles=files;
     $('status').textContent=`Kit ready: ${files.length-1} sounds, ${(bytes/1048576).toFixed(1)} MB. Tap Save kit.`;
     $('kitsave').hidden=!dl;
@@ -831,12 +848,12 @@ function renderVoices(){
 }
 $('psave').addEventListener('click',()=>{
   const name=$('pname').value.trim()||('Dragon '+(voices.length+1));
-  const rec={name,settings:copyP(cur),saved:Date.now()};
+  const rec={name,settings:copyP(cur),creature:{...crBase},call:callName,saved:Date.now()};
   const i=voices.findIndex(v=>v.name===name);if(i>=0)voices[i]=rec;else voices.unshift(rec);
   activeVoice=name;storeVoices();renderVoices();$('pnote').textContent=`Saved “${name}”. Kits now use this name.`;
 });
 $('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,v=voices[i];if(!v)return;
-  if(b.dataset.a==='load'){cur={...cur,...copyP(v.settings)};activeVoice=v.name;$('pname').value=v.name;curName=v.name;sync();drawCurve();renderVoices();go()}
+  if(b.dataset.a==='load'){callName=CALLS[v.call]?v.call:'Roar';crBase=v.creature?{...v.creature}:deriveBase(v.settings,callName);crName=v.name;edited={a:false,p:false};cur={...cur,...copyP(v.settings)};activeVoice=v.name;$('pname').value=v.name;$('anote').hidden=true;curName=nameNow();sync();drawCurve();renderVoices();go()}
   else{const undo=voices.splice(i,1)[0];storeVoices();renderVoices();
     $('pnote').innerHTML=`Deleted “${esc(undo.name)}”. <button id="pundo" style="min-height:36px">Undo</button>`;
     $('pundo').onclick=()=>{voices.splice(i,0,undo);storeVoices();renderVoices();$('pnote').textContent='Restored.'}}
@@ -854,7 +871,8 @@ $('pimport').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
       const clean={};for(const [k,,,mn,mx] of S){const x=+v.settings[k];clean[k]=Number.isFinite(x)?Math.min(mx,Math.max(mn,x)):cur[k]}
       clean.src=['folds','larynx','syrinx','boom','breath'].includes(v.settings.src)?v.settings.src:'folds';
       clean.curves=FLAT;try{const c=v.settings.curves;if(c&&['jaw','thr','pit'].every(k=>Array.isArray(c[k])&&c[k].length===6))clean.curves={jaw:c.jaw.map(Number),thr:c.thr.map(Number),pit:c.pit.map(Number),ton:Array.isArray(c.ton)&&c.ton.length===6?c.ton.map(Number):FLAT.ton.slice()}}catch(err){}
-      const rec={name,settings:copyP(clean),saved:Date.now()};const i=voices.findIndex(x=>x.name===name);if(i>=0)voices[i]=rec;else voices.push(rec);n++}
+      const cn=CALLS[v.call]?v.call:'Roar',cb=v.creature&&typeof v.creature==='object'?(()=>{const o={};for(const k of ANATK){const x=v.creature[k];o[k]=k==='src'?(['folds','larynx','syrinx','boom','breath'].includes(x)?x:clean.src):(Number.isFinite(+x)?+x:clean[k])}o.hz=Number.isFinite(+v.creature.hz)?Math.min(400,Math.max(5,+v.creature.hz)):pitchHz(clean.pitch);return o})():deriveBase(clean,cn);
+      const rec={name,settings:copyP(clean),creature:cb,call:cn,saved:Date.now()};const i=voices.findIndex(x=>x.name===name);if(i>=0)voices[i]=rec;else voices.push(rec);n++}
     storeVoices();renderVoices();$('pnote').textContent=n?`Imported ${n} voice${n>1?'s':''}.`:'No voices found in that file.';
   }catch(err){$('pnote').textContent='Could not read that file.'}
   e.target.value='';
@@ -863,13 +881,13 @@ renderVoices();
 
 /* ---------- recent takes ---------- */
 const takes=[];let takeId=0;
-function addTake(y){takes.unshift({id:++takeId,name:curName,y,fs:FS,bits:BITS,p:copyP(cur),t:new Date()});if(takes.length>10)takes.pop();renderTakes()}
+function addTake(y){takes.unshift({id:++takeId,name:curName,y,fs:FS,bits:BITS,p:copyP(cur),cr:{...crBase},crName,callName,ed:{...edited},t:new Date()});if(takes.length>10)takes.pop();renderTakes()}
 function renderTakes(){
   $('takes').innerHTML=takes.map(t=>`<li><span class="nm">#${t.id} ${esc(t.name)}</span><button data-a="play" data-id="${t.id}">Play</button><button data-a="use" data-id="${t.id}">Use</button>${dl?`<button data-a="save" data-id="${t.id}">Save</button>`:''}<small>${(t.y.length/t.fs).toFixed(1)} s · ${Math.round(t.fs/1000)} kHz ${t.bits}-bit · ${t.t.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}</small></li>`).join('')||'<li class="empty">Each render lands here. The last 10 are kept.</li>';
 }
 $('takes').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const t=takes.find(x=>x.id===+b.dataset.id);if(!t)return;
   if(b.dataset.a==='play'||b.dataset.a==='use'){
-    if(b.dataset.a==='use'){cur={...cur,...copyP(t.p)};curName=t.name;sync();drawCurve()}
+    if(b.dataset.a==='use'){cur={...cur,...copyP(t.p)};crBase={...t.cr};crName=t.crName;callName=t.callName;edited={...t.ed};curName=t.name;sync();drawCurve()}
     const keepFS=FS;FS=t.fs;last=t.y;try{spectro(last)}catch(err){}play();draw();FS=keepFS;
     $('status').textContent=`Take #${t.id} · ${t.name}`+(b.dataset.a==='use'?' · settings restored':'')}
   else if(b.dataset.a==='save'&&dl){const keep=[FS,BITS];FS=t.fs;BITS=t.bits;const base=`dragon_take${t.id}_${t.name.toLowerCase().replace(/[^a-z0-9]+/g,'_')}_${Math.round(FS/1000)}k${BITS}`;const data=zip(base+'.wav',wav(t.y));[FS,BITS]=keep;
