@@ -30,6 +30,7 @@ h1{font:800 clamp(32px,6vw,48px)/1.05 Cinzel,serif;margin:0 0 6px;letter-spacing
 button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .roar{background:var(--ember);color:#fff;border-color:transparent;font-size:18px;padding:0 26px;box-shadow:0 0 24px var(--glow)}
+.over #loop[aria-pressed=true]{border-color:var(--ember);color:var(--ember)}
 .roar:disabled{opacity:.6;cursor:wait}
 .status{font-size:14px;color:var(--mute);margin-left:auto}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
@@ -77,6 +78,8 @@ select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;
   </div>
     <div class="over">
       <button class="roar" id="roar">Roar</button>
+      <button id="play">Play</button>
+      <button id="loop" aria-pressed="false">Loop</button>
       <button id="mutate">Mutate</button>
       <button id="rand">Random</button>
       <select id="fmt" aria-label="Render and export format" style="width:auto;margin:0">
@@ -494,14 +497,20 @@ const ro=new ResizeObserver(()=>{draw();drawThroat(playT)});ro.observe(cv);ro.ob
 
 /* ---------- audio + export ---------- */
 let ctx=null,node=null,dl=null,busy=false;
+let looping=false;
+try{looping=localStorage.getItem('dt-loop')==='1'}catch(e){}
+function stopPlay(){if(node){try{node.onended=null;node.stop()}catch(e){}node=null}playT=-1;draw();drawThroat(-1);$('play').textContent='Play'}
 function play(){
+  if(!last)return;
   try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
-    if(node)try{node.stop()}catch(e){}
+    if(node)try{node.onended=null;node.stop()}catch(e){}
     const b=ctx.createBuffer(1,last.length,FS);b.copyToChannel(last,0);
-    node=ctx.createBufferSource();node.buffer=b;node.connect(ctx.destination);
-    const n0=node,t0=ctx.currentTime+0.02;node.start(t0);
-    const tick=()=>{if(node!==n0)return;const t=ctx.currentTime-t0;
-      if(t<b.duration){playT=Math.max(0,t);draw();drawThroat(playT);requestAnimationFrame(tick)}else{playT=-1;draw();drawThroat(-1)}};
+    node=ctx.createBufferSource();node.buffer=b;node.loop=looping;node.connect(ctx.destination);
+    const n0=node,t0=ctx.currentTime+0.02;node.start(t0);$('play').textContent='Stop';
+    node.onended=()=>{if(node===n0)stopPlay()};
+    const tick=()=>{if(node!==n0)return;let t=ctx.currentTime-t0;
+      if(n0.loop)t=((t%b.duration)+b.duration)%b.duration;
+      if(t<b.duration){playT=Math.max(0,t);draw();drawThroat(playT);requestAnimationFrame(tick)}};
     requestAnimationFrame(tick);
   }catch(e){$('status').textContent='Audio could not start here'}
 }
@@ -562,6 +571,9 @@ if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;if(d){$('save
 
 /* ---------- controls ---------- */
 $('roar').addEventListener('click',go);
+$('play').addEventListener('click',()=>{if(!last){go();return}if(node)stopPlay();else play()});
+$('loop').setAttribute('aria-pressed',looping);
+$('loop').addEventListener('click',()=>{looping=!looping;$('loop').setAttribute('aria-pressed',looping);try{localStorage.setItem('dt-loop',looping?'1':'0')}catch(e){}if(node)node.loop=looping});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curName=b.dataset.p;cur={couple:.5,turb:.4,pouch:0,pouchSize:.5,dist:0,...P[curName],through:cur.through,blend:cur.blend,sRate:cur.sRate};cur.curves=JSON.parse(JSON.stringify(P[curName].curves||FLAT));drawCurve();sync();go()});
 $('src').addEventListener('change',e=>{cur.src=e.target.value;curName='Custom';sync();go()});
 for(const [k,,,mn,mx,,f] of S){const el=$('s-'+k);
