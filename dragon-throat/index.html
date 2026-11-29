@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14110f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Dragon Throat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a workshop tool with a bit of Nordic menace, calm and usable
+   IDEA: a rune-carved sound bench: the waveform is a slab of rock lit by fire
+   PICTURE: big live waveform with ember glow, the Roar button sat on it
+   COLOUR and TYPE: basalt / bone, ember orange accent; Cinzel titles, Inter body
+   LAYOUT: title, waveform + roar, preset chips, grouped sliders stacking on phone */
+:root{color-scheme:light dark;--bg:light-dark(#f2ece2,#14110f);--panel:light-dark(#e7dfd2,#1f1a17);--ink:light-dark(#1d1916,#efe6da);--mute:light-dark(#6c6157,#a3968a);--line:light-dark(#d4c9b9,#352d27);--ember:light-dark(#c2410c,#f26a2a);--glow:light-dark(#c2410c33,#f26a2a40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,6vw,48px)/1.05 Cinzel,serif;margin:0 0 6px;letter-spacing:.01em;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 20px;max-width:62ch}
+.stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:220px;height:clamp(220px,34vh,320px)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage .tag{position:absolute;right:12px;top:10px;font-size:13px;color:#d9cbbb;background:#0008;padding:2px 8px;border-radius:6px;pointer-events:none}
+.throat{margin-top:14px;height:clamp(230px,32vh,290px);min-height:230px}
+.over{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+.roar{background:var(--ember);color:#fff;border-color:transparent;font-size:18px;padding:0 26px;box-shadow:0 0 24px var(--glow)}
+.roar:disabled{opacity:.6;cursor:wait}
+.status{font-size:14px;color:var(--mute);margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.chips button{font-weight:500}
+.chips button[aria-pressed=true]{border-color:var(--ember);color:var(--ember)}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 16px 6px;margin:0}
+legend{font:600 15px Cinzel,serif;padding:0 6px;color:var(--ember)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin:8px 0 12px}
+.row label{font-size:15px}
+.row output{font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.row input{grid-column:1/-1;width:100%;accent-color:var(--ember);height:28px}
+select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;margin:6px 0 12px}
+.file{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--ember);color:var(--ember);font-weight:600;cursor:pointer;margin-top:6px}
+.smpname{font-size:14px;color:var(--mute);margin:8px 0 4px;overflow-wrap:anywhere}
+.wide{grid-column:1/-1}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0 6px}
+.meter div{height:100%;width:0;background:var(--ember);transition:width .3s}
+.pform{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+.pform input{flex:1 1 160px;font:16px Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0;flex-wrap:wrap}
+.plist li .nm{flex:1 1 120px;overflow-wrap:anywhere}
+.plist li small{color:var(--mute);font-size:13px;width:100%}
+.plist li button{min-height:40px;padding:0 12px;font-size:15px}
+.plist li.on .nm{color:var(--ember);font-weight:600}
+.plist .empty{color:var(--mute);font-size:14px;border:0}
+.lanes{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.lanes button[aria-pressed=true]{border-color:var(--ember);color:var(--ember)}
+.lanes .ghost{margin-left:auto}
+.curve{position:relative;height:170px;border:1px solid var(--line);border-radius:10px;background:var(--panel);touch-action:none}
+.curve canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hint{font-size:14px;color:var(--mute);margin:18px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Dragon Throat</h1>
+  <p class="sub">A physical model of a giant airway. A sound source pushes air down a tube up to 5&nbsp;m long, and the tube's shape makes the voice. Use headphones or a sub to hear the low end.</p>
+
+  <div class="stage">
+    <canvas id="wave" aria-label="Spectrogram of the last rendered call"></canvas>
+    <span class="tag">Spectrogram · low at bottom</span>
+  </div>
+    <div class="over">
+      <button class="roar" id="roar">Roar</button>
+      <button id="mutate">Mutate</button>
+      <button id="rand">Random</button>
+      <select id="fmt" aria-label="Render and export format" style="width:auto;margin:0">
+        <option value="96-24">24-bit · 96 kHz (master)</option>
+        <option value="48-24">24-bit · 48 kHz (faster)</option>
+        <option value="44-16">16-bit · 44.1 kHz (game-ready)</option>
+      </select>
+      <button id="save" hidden>Save WAV</button>
+      <button id="kit">Build kit</button>
+      <button id="kitsave" class="roar" hidden>Save kit</button>
+      <button id="install" hidden>Install on this PC</button>
+      <span class="status" id="status">Pick a preset or press Roar</span>
+    </div>
+  <div class="stage throat"><canvas id="throat" aria-label="Cross-section of the dragon's airway"></canvas></div>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="groups">
+    <fieldset><legend>Dragon voices</legend>
+      <div class="pform"><input id="pname" placeholder="Name this dragon, e.g. Odahviing" maxlength="40" aria-label="Dragon voice name"><button id="psave">Save voice</button></div>
+      <ul class="plist" id="plist"></ul>
+      <div class="pform"><button id="pexport">Export all</button><label class="file" for="pimport" style="margin:0">Import…</label><input type="file" id="pimport" accept=".json,application/json" hidden></div>
+      <p class="smpname" id="pnote">Voices are kept in this browser. Export them now and then as a backup.</p>
+    </fieldset>
+    <fieldset><legend>Recent takes</legend>
+      <ul class="plist" id="takes"><li class="empty">Each render lands here. The last 10 are kept.</li></ul>
+    </fieldset>
+    <fieldset><legend>Source</legend>
+      <label for="src" style="font-size:15px">Sound source</label>
+      <select id="src">
+        <option value="folds">Living vocal folds (self-oscillating)</option>
+        <option value="larynx">Scripted larynx pulse (classic)</option>
+        <option value="syrinx">Syrinx (bird-style, tonal)</option>
+        <option value="boom">Closed-mouth boom (smooth pulse)</option>
+        <option value="breath">Breath only (hiss)</option>
+      </select>
+      <div id="g-src"></div>
+    </fieldset>
+    <fieldset><legend>Body</legend><div id="g-body"></div></fieldset>
+    <fieldset><legend>Resonance</legend><div id="g-res"></div></fieldset>
+    <fieldset><legend>Weight &amp; room</legend><div id="g-room"></div></fieldset>
+    <fieldset class="wide"><legend>Movement over the call</legend>
+      <div class="lanes" id="lanes" role="tablist">
+        <button data-l="jaw" aria-pressed="true">Jaw</button><button data-l="thr" aria-pressed="false">Throat width</button><button data-l="pit" aria-pressed="false">Pitch</button>
+        <button id="creset" class="ghost">Flatten</button>
+      </div>
+      <div class="curve"><canvas id="curve" aria-label="Movement curve editor: drag the points up and down"></canvas></div>
+      <p class="smpname" id="clabel">Drag the points. Left is the start of the call, right is the end.</p>
+    </fieldset>
+    <fieldset><legend>Loudness</legend>
+      <label for="target" style="font-size:15px">Level every render to</label>
+      <select id="target">
+        <option value="off">Off: leave peaks at full scale</option>
+        <option value="-14">−14 LUFS (loud)</option>
+        <option value="-16">−16 LUFS</option>
+        <option value="-18" selected>−18 LUFS (typical game SFX)</option>
+        <option value="-23">−23 LUFS (broadcast)</option>
+      </select>
+      <div class="meter"><div id="lufsbar"></div></div>
+      <p class="smpname" id="lufs">Render something to measure it.</p>
+      <p class="smpname">Distance takes are levelled quieter, about 8 LU down at full distance, so they still sound far off. To match vanilla Skyrim, export one of its dragon sounds as WAV, load it under Real recording and read its level here.</p>
+    </fieldset>
+    <fieldset><legend>Nasal passage</legend><div id="g-nose"></div></fieldset>
+    <fieldset><legend>Real recording</legend>
+      <label class="file" for="file">Load a recording…</label>
+      <input type="file" id="file" accept="audio/*" hidden>
+      <p class="smpname" id="smpname">None loaded. Try a croc bellow, emu boom or your own voice. Slowing it down makes it bigger.</p>
+      <div id="g-smp"></div>
+    </fieldset>
+  </div>
+  <p class="hint">Sliders re-render when you let go. Mutate nudges everything a little, which is a quick way to build a set of variations for one dragon.</p>
+</div>
+
+<script>
+{
+let FS=96000, BITS=24; const C=343;
+const FMTS={'96-24':[96000,24],'48-24':[48000,24],'44-16':[44100,16]};
+const S=[
+ ['pitch','Pitch','g-src',0,1,0.001,v=>Math.round(pitchHz(v))+' Hz'],
+ ['sweep','Pitch sweep','g-src',0,1,0.01,pct],
+ ['rasp','Rasp / roughness','g-src',0,1,0.01,pct],
+ ['breath','Breathiness','g-src',0,1,0.01,pct],
+ ['dual','Fold asymmetry (creak)','g-src',0,1,0.01,pct],
+ ['couple','Fold–throat coupling','g-src',0,1,0.01,pct],
+ ['turb','Turbulence at narrow spots','g-src',0,1,0.01,pct],
+ ['size','Tract length','g-body',0.3,5,0.05,v=>v.toFixed(2)+' m'],
+ ['throat','Throat width','g-body',0.5,8,0.1,v=>v.toFixed(1)+'×'],
+ ['mouth','Mouth opening','g-body',0,1,0.01,pct],
+ ['dur','Call length','g-body',0.5,6,0.1,v=>v.toFixed(1)+' s'],
+ ['wet','Wet / muffled tissue','g-res',0,1,0.01,pct],
+ ['pouch','Throat pouch','g-res',0,1,0.01,pct],
+ ['pouchSize','Pouch size','g-res',0,1,0.01,v=>Math.round(400*(1-0.85*v))+' Hz'],
+ ['crest','Crest honk','g-res',0,1,0.01,pct],
+ ['crestLen','Crest tube length','g-res',0.3,3,0.05,v=>v.toFixed(2)+' m'],
+ ['sub','Sub rumble','g-room',0,1,0.01,pct],
+ ['subF','Sub frequency','g-room',18,60,1,v=>v+' Hz'],
+ ['cave','Cave reverb','g-room',0,1,0.01,pct],
+ ['dist','Distance','g-room',0,1,0.01,v=>v<0.02?'close':Math.round(10+990*v*v)+' m'],
+ ['nose','Nose opening','g-nose',0,1,0.01,pct],
+ ['nasLen','Nasal passage length','g-nose',0.2,3,0.05,v=>v.toFixed(2)+' m'],
+ ['coil','Coiling (ankylosaur loops)','g-nose',0,1,0.01,pct],
+ ['through','Through the throat','g-smp',0,1,0.01,pct],
+ ['blend','Layer on top','g-smp',0,1,0.01,pct],
+ ['sRate','Recording speed','g-smp',0.25,2,0.01,v=>v.toFixed(2)+'×']
+];
+const SMP=['through','blend','sRate'];
+function pct(v){return Math.round(v*100)+'%'}
+function pitchHz(v){return 12*Math.pow(400/12,v)}
+function hzToV(h){return Math.log(h/12)/Math.log(400/12)}
+
+const P={
+ 'Roar':{curves:{jaw:[.35,.95,.45,.9,.75,.4],thr:[.5,.55,.45,.55,.5,.45],pit:[.45,.55,.5,.55,.5,.4]},nose:0.15,nasLen:1.2,coil:0.2,dual:0.4,src:'folds',pitch:hzToV(55),sweep:.5,rasp:.6,breath:.3,size:3.5,throat:4,mouth:.8,dur:2.6,wet:.4,crest:0,crestLen:1.5,sub:.4,subF:28,cave:.35},
+ 'Growl':{pouch:0.25,pouchSize:0.45,curves:{jaw:[.5,.55,.6,.55,.6,.5],thr:[.6,.5,.4,.35,.4,.5],pit:[.5,.5,.48,.5,.47,.45]},nose:0.3,nasLen:1,coil:0.2,dual:0.75,src:'folds',pitch:hzToV(32),sweep:.1,rasp:.9,breath:.2,size:2.6,throat:3,mouth:.3,dur:3,wet:.5,crest:0,crestLen:1.5,sub:.5,subF:30,cave:.2},
+ 'Boom':{pouch:0.8,pouchSize:0.6,nose:0.4,nasLen:1.6,coil:0.3,dual:0.3,src:'boom',pitch:hzToV(30),sweep:.15,rasp:.1,breath:.05,size:4,throat:6,mouth:0,dur:3.5,wet:.6,crest:0,crestLen:1.5,sub:.8,subF:25,cave:.45},
+ 'Crest honk':{nose:0.2,nasLen:1.2,coil:0.2,dual:0.2,src:'syrinx',pitch:hzToV(90),sweep:.25,rasp:.1,breath:.1,size:1.5,throat:2.5,mouth:.5,dur:2.2,wet:.3,crest:.8,crestLen:2,sub:.2,subF:30,cave:.4},
+ 'Shriek':{nose:0,nasLen:0.5,coil:0,dual:0.3,src:'syrinx',pitch:hzToV(230),sweep:.6,rasp:.5,breath:.35,size:.6,throat:1.5,mouth:.9,dur:1.4,wet:.25,crest:0,crestLen:1,sub:0,subF:40,cave:.3},
+ 'Hiss':{turb:1,nose:0,nasLen:1,coil:0,dual:0,src:'breath',pitch:hzToV(60),sweep:0,rasp:0,breath:1,size:2,throat:3,mouth:.9,dur:1.6,wet:.3,crest:0,crestLen:1,sub:0,subF:30,cave:.2},
+ 'Snort':{curves:{jaw:[.6,.6,.6,.6,.6,.6],thr:[.4,.6,.5,.5,.5,.5],pit:[.6,.5,.45,.4,.4,.4]},nose:1,nasLen:1.2,coil:.3,dual:.3,src:'folds',pitch:hzToV(70),sweep:.2,rasp:.7,breath:.8,size:2,throat:3,mouth:0,dur:1,wet:.3,crest:0,crestLen:1,sub:.3,subF:35,cave:.25},
+ 'Ankylosaur hum':{pouch:0.35,pouchSize:0.5,nose:.9,nasLen:2.6,coil:.9,dual:.2,src:'boom',pitch:hzToV(38),sweep:.1,rasp:.15,breath:.1,size:2.5,throat:4,mouth:0,dur:3,wet:.45,crest:0,crestLen:1,sub:.5,subF:30,cave:.35},
+ 'Alduin':{pouch:0.4,pouchSize:0.7,curves:{jaw:[.3,.7,1,.9,.8,.5],thr:[.45,.55,.65,.6,.55,.45],pit:[.42,.52,.58,.55,.5,.38]},nose:0.3,nasLen:2,coil:0.3,dual:0.5,src:'folds',pitch:hzToV(24),sweep:.35,rasp:.75,breath:.25,size:5,throat:7,mouth:.6,dur:4,wet:.45,crest:.25,crestLen:2.6,sub:.9,subF:22,cave:.6}
+};
+let cur={couple:.5,turb:.4,pouch:0,pouchSize:.5,dist:0,...P['Roar'],through:0,blend:0,sRate:1};cur.curves=JSON.parse(JSON.stringify(P['Roar'].curves||FLAT));
+let _x, curName='Roar', smp=null, smpName='';
+
+const $=id=>document.getElementById(id);
+for(const [k,l,g,mn,mx,st] of S){
+  $(g).insertAdjacentHTML('beforeend',`<div class="row"><label for="s-${k}">${l}</label><output id="o-${k}"></output><input type="range" id="s-${k}" min="${mn}" max="${mx}" step="${st}"></div>`);
+}
+$('chips').innerHTML=Object.keys(P).map(n=>`<button data-p="${n}" aria-pressed="false">${n}</button>`).join('');
+
+function sync(){
+  $('src').value=cur.src;
+  for(const [k,,,,,,f] of S){$('s-'+k).value=cur[k];$('o-'+k).textContent=f(+cur[k])}
+  for(const b of $('chips').children)b.setAttribute('aria-pressed',b.dataset.p===curName);
+}
+
+/* ---------- the physical model ---------- */
+// Steinecke–Herzel style two-mass model, left/right sides (cgs, ms)
+function makeFolds(asym,A0=-0.01,ZA=0.1,ZB=0.6){
+  const m1=0.125,m2=0.025,k1=0.08,k2=0.008,kc=0.025,d1=0.25,d2=0.05,l=1.4,a0=A0,rho=0.00113;
+  const r1=2*ZA*Math.sqrt(k1*m1),r2=2*ZB*Math.sqrt(k2*m2),c1=3*k1,c2=3*k2;
+  const Q=[1,1-asym]; // right side: stiffer-lighter vs slacker-heavier (Steinecke–Herzel Q)
+  const x=[[0,0],[0,0]],v=[[0,0],[0,0]];
+  return {step(dt,Ps,Pin){
+    let U=0;
+    for(let s=0;s<4;s++){const h=dt/4;
+      const a1=a0+l*(x[0][0]+x[1][0]),a2=a0+l*(x[0][1]+x[1][1]);
+      const amin=Math.min(a1,a2);
+      let P1=Ps;
+      if(a1>0&&a2>0){P1=Ps*(1-(amin/a1)**2)+Pin*(amin/a1)**2}
+      for(let sd=0;sd<2;sd++){const q=Q[sd],K1=k1*q,K2=k2*q,KC=kc*q,R1=r1,R2=r2,M1=m1/q,M2=m2/q;
+        let F1=l*d1*P1-K1*x[sd][0]-R1*v[sd][0]-KC*(x[sd][0]-x[sd][1]);
+        let F2=l*d2*(a1>0&&a2>0?Pin:0)-K2*x[sd][1]-R2*v[sd][1]-KC*(x[sd][1]-x[sd][0]);
+        if(a1<0)F1-=c1*q*a1/(2*l);
+        if(a2<0)F2-=c2*q*a2/(2*l);
+        v[sd][0]+=h*F1/M1;v[sd][1]+=h*F2/M2;
+        x[sd][0]+=h*v[sd][0];x[sd][1]+=h*v[sd][1];}
+      U=amin>0?amin*Math.sqrt(2*Math.max(0,Ps-Pin)/rho):0;
+    }
+    return U;
+  }};
+}
+const FOLD_F0=168;let TG=1.5;
+let meta={mw:null,lvl:null,img:null,p:null};
+function areaAt(p,x,m,tw=1){const th=p.throat*tw;return x<0.06?0.35:x<0.55?th:x<0.88?2.5+th*0.3:0.05+m*5}
+const FLAT={jaw:[.6,.6,.6,.6,.6,.6],thr:[.5,.5,.5,.5,.5,.5],pit:[.5,.5,.5,.5,.5,.5]};
+function curveAt(a,u){const n=a.length-1,x=Math.max(0,Math.min(1,u))*n,i=Math.min(n-1,Math.floor(x)),t=x-i;
+  const p0=a[Math.max(0,i-1)],p1=a[i],p2=a[i+1],p3=a[Math.min(n,i+2)];
+  return Math.max(0,Math.min(1,0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t)))}
+function curvesOf(p){return p.curves||FLAT}
+function pulse(type,x){
+  if(type==='boom')return 0.5*(1-Math.cos(2*Math.PI*x));
+  const tp=0.5,tn=0.22; // softer, longer closing phase
+  return x<tp?0.5*(1-Math.cos(Math.PI*x/tp)):x<tp+tn?0.5*(1+Math.cos(Math.PI*(x-tp)/tn)):0;
+}
+function render(p,smp){
+  const N=Math.max(8,Math.round(p.size/(C/FS)));
+  const useS=smp&&(p.through>0||p.blend>0), rate=p.sRate;
+  const sDur=useS?smp.length/rate/FS:0;
+  const body=Math.max(p.dur,sDur);
+  const len=Math.floor(FS*(body+0.5)), voicedLen=Math.floor(FS*p.dur);
+  const oBuf=new Float32Array(len), cBuf=new Float32Array(len), mw=new Float32Array(len), env=new Float32Array(len), fr=new Float32Array(len);
+  let R=new Float64Array(N),L=new Float64Array(N),Rn=new Float64Array(N),Ln=new Float64Array(N);
+  const A=new Float64Array(N), K=new Float64Array(N-1);
+  const fade=Math.pow(0.93-p.wet*0.55,1/(2*N));
+  // wet walls soak up treble: bigger, wetter throats are darker
+  const fcW=Math.min(6000,Math.max(350,5000/(1+p.size)*(1.25-p.wet)));
+  const aW=1-Math.exp(-2*Math.PI*fcW/FS);
+  const f0=pitchHz(p.pitch);
+  let lipR=0;
+  let tw=1,ci=-1,turbG=0;
+  const i10=Math.max(1,Math.round(0.1*N));
+  function areas(m){
+    let am=1e9;
+    for(let i=0;i<N;i++){const x=i/(N-1);
+      A[i]=areaAt(p,x,m,tw);if(i>=i10&&A[i]<am){am=A[i];ci=i}}
+    turbG=p.turb*Math.pow(Math.max(0,1-am/2),1.2)*Math.sqrt(2/Math.max(0.05,am))*TG;
+    for(let i=0;i<N-1;i++)K[i]=(A[i]-A[i+1])/(A[i]+A[i+1]);
+    lipR=Math.max(-0.9,Math.min(0.92,0.92-1.8*m));
+  }
+  // nasal branch splits off at the back of the throat
+  const hasNose=p.nose>0.005, jv=Math.max(2,Math.round(0.55*N));
+  const Nn=hasNose?Math.max(4,Math.round(p.nasLen/(C/FS))):1;
+  let NR=new Float64Array(Nn),NL=new Float64Array(Nn),NRn=new Float64Array(Nn),NLn=new Float64Array(Nn);
+  const NA=new Float64Array(Nn),NK=new Float64Array(Math.max(1,Nn-1)),loops=2+6*p.coil;
+  for(let j=0;j<Nn;j++){const x=j/Math.max(1,Nn-1);
+    NA[j]=j===0?0.02+p.nose*1.5:x>0.92?0.6:1.2*(1-0.75*p.coil*(0.5+0.5*Math.sin(2*Math.PI*loops*x)))+0.05}
+  for(let j=0;j<Nn-1;j++)NK[j]=(NA[j]-NA[j+1])/(NA[j]+NA[j+1]);
+  const fadeN=Math.pow(fade,1+p.coil);
+  const nBuf=new Float32Array(len);let nLP=0,prevN=0;
+  const cN1=1-Math.exp(-2*Math.PI*2000/FS),cN2=1-Math.exp(-2*Math.PI*140/FS),cDr=0.0004*44100/FS;
+  const asy=Math.min(0.6,0.5*p.dual+0.15*p.rasp), FD=p.src==='folds'?makeFolds(asy):null, fComp=1-0.55*asy;
+  let psN=0,jawF=1,pitF=1;
+  // inflatable pouch: a resonator tapped off the throat, radiating through skin
+  const jp=Math.max(1,Math.round(0.3*N)),pBuf=new Float32Array(len),pInf=new Float32Array(Math.ceil(len/512));
+  let inf=0,ic1=0,ic2=0,pg=0,pa1=0,pa2=0,pa3=0;const pRate=1-Math.exp(-1/(0.45*FS)),pf0=400*(1-0.85*p.pouchSize),pk=1/7;
+  const det=0.006+0.025*p.rasp+Math.random()*0.004;
+  let ph=0,phB=Math.random(),ph2=0,cyc=0,jit=1,camp=1,shim=1,prevLip=0,tl=0;
+  let drift=0,dT=0,sLP=0,n1=0,n2=0,gLP=0,lLP=0,se=0;
+  const aT=1-Math.exp(-2*Math.PI*250/FS);
+  const att=Math.max(0.05,0.15*p.dur), rel=0.4*p.dur;
+  const w1=Math.random()*6, w2=Math.random()*6;
+  const br=p.src==='breath'?1:p.breath;
+  for(let n=0;n<len;n++){
+    const t=n/FS, u=Math.min(t/p.dur,1);
+    let e=0;
+    if(n<voicedLen){e=t<att?Math.pow(t/att,1.5):t>p.dur-rel?Math.pow(Math.max(0,(p.dur-t)/rel),1.3):1}
+    env[n]=e;
+    // real recording, read at the chosen speed
+    let sv=0;
+    if(useS){const pos=n*rate,i=pos|0;if(i+1<smp.length)sv=smp[i]+(smp[i+1]-smp[i])*(pos-i);se+=0.002*(Math.abs(sv)-se)}
+    const drive=p.through>0?Math.max(e,Math.min(1,se*5)):e;
+    if((n&63)===0){const cv=curvesOf(p);jawF=curveAt(cv.jaw,u)/0.6;tw=Math.pow(2,(curveAt(cv.thr,u)-0.5)*2);pitF=Math.pow(2,(curveAt(cv.pit,u)-0.5)*2)}
+    const m=Math.min(1,p.mouth*Math.sqrt(drive)*jawF);
+    if((n&63)===0)areas(m);
+    mw[n]=m;
+    // slow random pitch drift, like a real animal
+    if((n&511)===0)dT=(Math.random()*2-1)*0.035*(0.4+p.rasp);
+    drift+=(dT-drift)*cDr;
+    let f=f0*(1-0.3*p.sweep+p.sweep*Math.pow(Math.sin(Math.PI*u),0.8)-0.35*p.sweep*u);
+    f*=pitF*(1+drift)*(1+0.015*Math.sin(2*Math.PI*0.7*t+w1)+0.01*Math.sin(2*Math.PI*1.9*t+w2));
+    if(p.src==='syrinx')f*=1+0.03*Math.sin(2*Math.PI*6*t);
+    fr[n]=f/f0;
+    ph+=f*jit/FS;
+    if(ph>=1){ph-=1;cyc++;jit=1+(Math.random()*2-1)*p.rasp*0.06;
+      shim=1+(Math.random()*2-1)*(0.06+0.2*p.rasp);
+      camp=(cyc%2?1-p.rasp*0.45:1)*shim}
+    phB+=f*(1+det)/FS;if(phB>=1)phB-=1;
+    let g=0;
+    if(FD){psN+=0.002*((Math.random()*2-1)-psN);
+      const Ps=0.008*e*(1+p.rasp*6*psN);
+      const Pin=Math.max(-0.6*Ps,Math.min(0.6*Ps,p.couple*0.004*(R[0]+L[0])));
+      g=FD.step(1000/FS*f/(FOLD_F0*fComp),Ps,Pin)*1.6}
+    else if(p.src==='syrinx'){ph2+=f*1.5/FS;if(ph2>=1)ph2-=1;
+      g=0.5+0.4*Math.sin(2*Math.PI*ph)+0.12*Math.sin(4*Math.PI*ph)+0.25*p.dual*Math.sin(2*Math.PI*ph2)}
+    else if(p.src!=='breath'){g=(pulse(p.src,ph)*camp+0.8*p.dual*pulse(p.src,phB))/(1+0.8*p.dual)}
+    // round off the pulse edges so it buzzes less
+    sLP+=Math.min(1,2*Math.PI*(f*5+300)/FS)*(g-sLP);
+    // turbulence: band-limited noise, not white hiss
+    const w=Math.random()*2-1;n1+=cN1*(w-n1);n2+=cN2*(n1-n2);const nb=(n1-n2)*2.2;
+    const asp=nb*br*(p.src==='breath'?1:0.2+0.8*sLP);
+    let src=FD?sLP*(1-0.3*br)+asp*e:((p.src==='breath'?0:sLP)*(1-0.3*br)+asp)*e;
+    if(useS&&p.through>0)src+=sv*p.through*0.9;
+    gLP+=aW*(L[0]-gLP);lLP+=aW*(R[N-1]-lLP);
+    Rn[0]=(src*0.5+0.75*gLP)*fade;
+    Ln[N-1]=lipR*lLP;
+    for(let i=0;i<N-1;i++){if(hasNose&&i===jv-1)continue;const k=K[i]*(R[i]+L[i+1]);Rn[i+1]=(R[i]-k)*fade;Ln[i]=(L[i+1]+k)*fade}
+    if(hasNose){const i=jv-1,Al=A[i],Ar=A[i+1],An=NA[0],S=Al+Ar+An,inL=R[i],inR=L[i+1],inN=NL[0];
+      const rl=(2*Al-S)/S,rr=(2*Ar-S)/S,rn=(2*An-S)/S;
+      Ln[i]=(rl*inL+(1+rl)*(inR+inN))*fade;Rn[i+1]=(rr*inR+(1+rr)*(inL+inN))*fade;NRn[0]=(rn*inN+(1+rn)*(inL+inR))*fadeN;
+      for(let j=0;j<Nn-1;j++){const k=NK[j]*(NR[j]+NL[j+1]);NRn[j+1]=(NR[j]-k)*fadeN;NLn[j]=(NL[j+1]+k)*fadeN}
+      nLP+=aW*(NR[Nn-1]-nLP);NLn[Nn-1]=-0.85*nLP;
+      const no=NR[Nn-1]*0.15;nBuf[n]=no-prevN;prevN=no;
+      let q=NR;NR=NRn;NRn=q;q=NL;NL=NLn;NLn=q}
+    if(turbG>0&&ci>0){const tn=(w-n1)*0.7+(n1-n2)*0.6;Rn[ci]+=tn*turbG*e*(0.35+0.65*sLP)}
+    if(p.pouch>0){inf+=pRate*(e-inf);
+      if((n&63)===0){const fp=pf0*(1.5-0.7*inf);pg=Math.tan(Math.PI*Math.min(0.45*FS,fp)/FS);pa1=1/(1+pg*(pg+pk));pa2=pg*pa1;pa3=pg*pa2;pInf[n>>9]=inf}
+      const v0=R[jp]+L[jp],v3=v0-ic2,v1=pa1*ic1+pa2*v3,v2=ic2+pa2*ic1+pa3*v3;ic1=2*v1-ic1;ic2=2*v2-ic2;pBuf[n]=v1*(0.25+0.75*inf)}
+    const lip=R[N-1]*(1+lipR);
+    oBuf[n]=lip-prevLip;prevLip=lip;
+    tl+=aT*((R[N-1]+L[N-1])-tl);cBuf[n]=tl;
+    let s=R;R=Rn;Rn=s;s=L;L=Ln;Ln=s;
+  }
+  {const d=new Float32Array(Math.ceil(len/512)),q=new Float32Array(d.length),cv=curvesOf(p);for(let i=0;i<d.length;i++){d[i]=mw[i*512];q[i]=Math.pow(2,(curveAt(cv.thr,Math.min(1,i*512/FS/p.dur))-0.5)*2)}meta.mw=d;meta.tw=q;meta.p={...p}}
+  dcb(oBuf);dcb(cBuf);
+  const ro=rms(oBuf)||1, rc=rms(cBuf)||1;
+  const y=new Float32Array(len);
+  for(let n=0;n<len;n++){const w=Math.min(1,mw[n]*1.4);y[n]=w*oBuf[n]/ro+(1-w)*cBuf[n]/rc}
+  if(p.pouch>0){dcb(pBuf);const rp=rms(pBuf)||1,g=1.1*p.pouch;for(let n=0;n<len;n++)y[n]+=g*pBuf[n]/rp}
+  meta.pi=p.pouch>0?pInf:null;
+  if(hasNose){dcb(nBuf);const rn=rms(nBuf)||1,g=0.9*Math.sqrt(p.nose);for(let n=0;n<len;n++)y[n]+=g*nBuf[n]/rn}
+  if(p.crest>0){const D=Math.max(2,Math.round(2*p.crestLen/C*FS)),b=new Float32Array(D),cc=1-Math.exp(-2*Math.PI*3300/FS);let i=0,lp=0;
+    for(let n=0;n<len;n++){const d=b[i];lp+=cc*(d-lp);const v=y[n]+0.86*lp;b[i]=v;i=(i+1)%D;y[n]=y[n]*(1-p.crest*0.7)+v*p.crest*0.45}}
+  // flesh: two-pole low-pass, darker for bigger animals
+  {const a=1-Math.exp(-2*Math.PI*Math.max(1500,12000/(1+0.5*p.size))/FS);let s1=0,s2=0;
+   for(let n=0;n<len;n++){s1+=a*(y[n]-s1);s2+=a*(s1-s2);y[n]=s2}}
+  norm(y,0.8);
+  if(useS&&p.blend>0){for(let n=0;n<len;n++){const pos=n*rate,i=pos|0;const sv=i+1<smp.length?smp[i]+(smp[i+1]-smp[i])*(pos-i):0;y[n]=y[n]*(1-0.5*p.blend)+sv*p.blend*0.8}}
+  if(p.sub>0){let sp=0;for(let n=0;n<len;n++){sp+=p.subF*Math.pow(fr[n]||1,0.3)/FS;if(sp>=1)sp-=1;y[n]+=Math.sin(2*Math.PI*sp)*Math.pow(env[n],1.2)*p.sub*0.7}}
+  const k=Math.tanh(1.2);for(let n=0;n<len;n++)y[n]=Math.tanh(y[n]*1.2)/k;
+  return y;
+}
+function dcb(x){let x1=0,y1=0;const r=Math.exp(-2*Math.PI*35/FS);for(let n=0;n<x.length;n++){const v=x[n]-x1+r*y1;x1=x[n];y1=v;x[n]=v}}
+function rms(x){let s=0;for(let n=0;n<x.length;n++)s+=x[n]*x[n];return Math.sqrt(s/x.length)}
+function norm(x,pk){let m=0;for(let n=0;n<x.length;n++)m=Math.max(m,Math.abs(x[n]));if(m>0){const g=pk/m;for(let n=0;n<x.length;n++)x[n]*=g}}
+/* cave: convolve with a decaying, darkening noise burst */
+function caveIR(amt){
+  const T=0.8+amt*3, n=Math.floor(FS*T), pre=Math.floor(FS*0.015*(1+amt)), ir=new Float32Array(n+pre);
+  let lp=0;
+  for(let i=0;i<n;i++){const t=i/FS, a=0.85*Math.exp(-t*2.2)+0.04;
+    lp+=a*((Math.random()*2-1)-lp);ir[pre+i]=lp*Math.exp(-6.9*t/T)}
+  return ir;
+}
+async function cave(y,amt){
+  if(amt<=0){norm(y,0.95);return y}
+  const ir=caveIR(amt);
+  try{
+    const oc=new OfflineAudioContext(1,y.length+ir.length,FS);
+    const b=oc.createBuffer(1,y.length,FS);b.copyToChannel(y,0);
+    const ib=oc.createBuffer(1,ir.length,FS);ib.copyToChannel(ir,0);
+    const s=oc.createBufferSource();s.buffer=b;
+    const cv=oc.createConvolver();cv.normalize=true;cv.buffer=ib;
+    const dry=oc.createGain();dry.gain.value=1-amt*0.45;
+    const wet=oc.createGain();wet.gain.value=amt*1.1;
+    s.connect(dry).connect(oc.destination);s.connect(cv).connect(wet).connect(oc.destination);
+    s.start();
+    const r=await oc.startRendering();
+    const out=r.getChannelData(0).slice(0);norm(out,0.95);return out;
+  }catch(e){norm(y,0.95);return y}
+}
+
+/* ---------- drawing ---------- */
+let last=null, playT=-1;
+const cv=$('wave'), tc=$('throat');
+const col=(el,prop)=>getComputedStyle(el)[prop];
+function fft(re,im){const n=re.length;
+  for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let l=2;l<=n;l<<=1){const a=-2*Math.PI/l,wr=Math.cos(a),wi=Math.sin(a),h=l>>1;
+    for(let i=0;i<n;i+=l){let cr=1,ci=0;for(let j=0;j<h;j++){const k=i+j+h,vr=re[k]*cr-im[k]*ci,vi=re[k]*ci+im[k]*cr;
+      re[k]=re[i+j]-vr;im[k]=im[i+j]-vi;re[i+j]+=vr;im[i+j]+=vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+const FMIN=20,FMAX=8000,ROWS=220;
+const STOPS=[[18,14,12],[70,22,30],[160,45,30],[235,95,35],[255,190,110],[255,245,220]];
+function spectro(y){
+  const F=FS>60000?4096:2048,H=F/4,fr=Math.max(1,Math.floor((y.length-F)/H)+1),win=new Float32Array(F);
+  for(let i=0;i<F;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(F-1));
+  const bin=new Int32Array(ROWS);for(let r=0;r<ROWS;r++)bin[r]=Math.min(F/2-1,Math.round(FMIN*Math.pow(FMAX/FMIN,r/(ROWS-1))*F/FS));
+  const db=new Float32Array(fr*ROWS),re=new Float64Array(F),im=new Float64Array(F);let mx=-1e9;
+  for(let f=0;f<fr;f++){for(let i=0;i<F;i++){re[i]=(y[f*H+i]||0)*win[i];im[i]=0}fft(re,im);
+    for(let r=0;r<ROWS;r++){const k=bin[r],v=10*Math.log10(re[k]*re[k]+im[k]*im[k]+1e-12);db[f*ROWS+r]=v;if(v>mx)mx=v}}
+  const oc=document.createElement('canvas');oc.width=fr;oc.height=ROWS;const g=oc.getContext('2d'),id=g.createImageData(fr,ROWS);
+  for(let f=0;f<fr;f++)for(let r=0;r<ROWS;r++){let v=(db[f*ROWS+r]-mx+75)/75;v=Math.max(0,Math.min(1,v));
+    const q=v*(STOPS.length-1),i=Math.min(STOPS.length-2,q|0),t=q-i,o=((ROWS-1-r)*fr+f)*4;
+    for(let c=0;c<3;c++)id.data[o+c]=STOPS[i][c]+(STOPS[i+1][c]-STOPS[i][c])*t;id.data[o+3]=255}
+  g.putImageData(id,0,0);meta.img=oc;
+  const lv=new Float32Array(Math.ceil(y.length/512));let lm=1e-9;
+  for(let i=0;i<lv.length;i++){let s=0;for(let n=i*512;n<Math.min(y.length,i*512+512);n++)s+=y[n]*y[n];lv[i]=Math.sqrt(s/512);lm=Math.max(lm,lv[i])}
+  for(let i=0;i<lv.length;i++)lv[i]/=lm;meta.lvl=lv;
+}
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);return d}
+function draw(){
+  const d=fit(cv),x=cv.getContext('2d'),W=cv.width,H=cv.height;
+  x.fillStyle='#120e0c';x.fillRect(0,0,W,H);
+  if(meta.img){x.imageSmoothingEnabled=true;x.drawImage(meta.img,0,0,W,H)}
+  x.font=`${12*d}px Inter,sans-serif`;x.fillStyle='#d9cbbb';x.strokeStyle='#ffffff22';
+  for(const hz of [50,100,250,500,1000,2500,5000]){const yy=H-H*Math.log(hz/FMIN)/Math.log(FMAX/FMIN);
+    x.beginPath();x.moveTo(0,yy);x.lineTo(W,yy);x.stroke();x.fillText(hz>=1000?hz/1000+'k':hz,6*d,yy-3*d)}
+  if(!meta.img){x.fillText('Press Roar to see the call',W/2-80*d,H/2)}
+  if(last&&playT>=0){const px=W*playT*FS/last.length;x.fillStyle='#fff';x.fillRect(px,0,2*d,H)}
+}
+function drawThroat(t){
+  const d=fit(tc),x=tc.getContext('2d'),W=tc.width,H=tc.height;
+  const live=t>=0&&meta.p, p=live?meta.p:cur, i=live?Math.floor(t*FS/512):0;
+  const m=live&&meta.mw?(meta.mw[Math.min(i,meta.mw.length-1)]||0):p.mouth*0.7;
+  const lv=live&&meta.lvl?(meta.lvl[Math.min(i,meta.lvl.length-1)]||0):0;
+  const ink=col(document.body,'color'),mute=col($('status'),'color'),em=col($('roar'),'backgroundColor');
+  x.clearRect(0,0,W,H);
+  const L=60*d,Rt=W-40*d,cy=H*0.42,maxR=H*0.19,wall=7*d,P=140,pts=[];
+  const twv=live&&meta.tw?(meta.tw[Math.min(i,meta.tw.length-1)]||1):1;
+  for(let k=0;k<=P;k++){const u=k/P;pts.push([L+(Rt-L)*u,Math.max(1.5*d,Math.sqrt(areaAt(p,u,m,twv)/16)*maxR)])}
+  const shape=(off)=>{x.beginPath();pts.forEach(([px,r],k)=>k?x.lineTo(px,cy-r-off):x.moveTo(px,cy-r-off));
+    for(let k=pts.length-1;k>=0;k--){const [px,r]=pts[k];x.lineTo(px,cy+r+off)}x.closePath()};
+  if(p.crest>0){const a=L+(Rt-L)*0.6,b=L+(Rt-L)*0.92,top=cy-maxR-H*0.22;
+    x.lineCap='round';x.strokeStyle='#8a4a3a';x.globalAlpha=0.35+0.65*p.crest;x.lineWidth=(6+6*p.crest)*d;
+    x.beginPath();x.moveTo(a,cy-pts[84][1]);x.bezierCurveTo(a,top,b,top,b,cy-pts[130][1]);x.stroke();
+    x.globalAlpha=1;x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;x.fillText('crest',b+10*d,top+20*d)}
+  if(p.nose>0.005){const xv=L+(Rt-L)*0.55,yv=cy-pts[77][1],ny=cy-maxR-wall-16*d,th=(3+7*Math.sqrt(p.nose))*d;
+    const path=()=>{x.beginPath();x.moveTo(xv,yv);x.lineTo(xv+10*d,ny);
+      for(let k=0;k<=60;k++){const u=k/60,px=xv+10*d+(Rt-xv-10*d)*u;x.lineTo(px,ny+Math.sin(u*Math.PI*2*(2+6*p.coil))*p.coil*9*d)}};
+    x.lineCap='round';x.lineJoin='round';x.strokeStyle='#8a4a3a';x.lineWidth=th+5*d;path();x.stroke();
+    x.strokeStyle='#2a1210';x.lineWidth=th;path();x.stroke();
+    if(lv>0.01){x.globalAlpha=Math.min(1,lv*0.9*Math.sqrt(p.nose));x.strokeStyle=em;path();x.stroke();x.globalAlpha=1}
+    x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;x.fillText('nose',Rt+6*d,ny+4*d)}
+  if(p.pouch>0){const pin=live&&meta.pi?(meta.pi[Math.min(i,meta.pi.length-1)]||0):0.35;
+    const px=L+(Rt-L)*0.3,avail=(H-40*d)-(cy+pts[42][1]+wall),rr=Math.min(avail/1.8,(10+(18+30*p.pouchSize)*pin)*d*Math.sqrt(p.pouch)),py=cy+pts[42][1]+wall+rr*0.75;
+    x.fillStyle='#8a4a3a';x.beginPath();x.ellipse(px,py,rr*1.5,rr,0,0,7);x.fill();
+    x.fillStyle='#2a1210';x.beginPath();x.ellipse(px,py,Math.max(1,rr*1.5-4*d),Math.max(1,rr-4*d),0,0,7);x.fill();
+    if(lv>0.01){x.globalAlpha=Math.min(1,lv*0.8);x.fillStyle=em;x.beginPath();x.ellipse(px,py,Math.max(1,rr*1.5-5*d),Math.max(1,rr-5*d),0,0,7);x.fill();x.globalAlpha=1}
+    x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;x.fillText('pouch',px+rr*1.5+6*d,py+4*d)}
+  x.fillStyle='#8a4a3a';shape(wall);x.fill();
+  const g=x.createLinearGradient(L,0,Rt,0);
+  g.addColorStop(0,'#2a1210');g.addColorStop(1,'#1a0c0b');x.fillStyle=g;shape(0);x.fill();
+  if(lv>0.01){x.globalAlpha=Math.min(1,lv*0.9);x.fillStyle=em;shape(-1.5*d);x.fill();x.globalAlpha=1}
+  const gap=Math.max(1,(live?(0.3+0.7*Math.abs(Math.sin(t*38)))*lv:0.2)*pts[0][1]);
+  x.strokeStyle='#f3d2b8';x.lineWidth=3*d;x.beginPath();x.moveTo(L-4*d,cy-pts[0][1]-wall);x.lineTo(L+6*d,cy-gap);x.moveTo(L-4*d,cy+pts[0][1]+wall);x.lineTo(L+6*d,cy+gap);x.stroke();
+  x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;
+  x.fillText('vocal folds',6*d,H-26*d);x.fillText('mouth',Rt-36*d,H-26*d);
+  x.fillText('throat',L+(Rt-L)*0.5,H-26*d);
+  x.fillStyle=ink;x.font=`600 ${13*d}px Inter,sans-serif`;x.fillText(p.size.toFixed(2)+' m airway'+(m<0.05?' · mouth shut':''),6*d,20*d);x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;{const ry=H-10*d,x0=L,x1=Rt,sx=x0+(x1-x0)*p.size/5;
+    x.strokeStyle=mute;x.lineWidth=1*d;x.beginPath();x.moveTo(x0,ry);x.lineTo(x1,ry);x.stroke();
+    x.strokeStyle=em;x.lineWidth=4*d;x.beginPath();x.moveTo(x0,ry);x.lineTo(sx,ry);x.stroke();
+    x.fillStyle=mute;for(let k=0;k<=5;k++){const tx=x0+(x1-x0)*k/5;x.fillRect(tx,ry-4*d,1*d,8*d)}
+    x.fillText('0',x0-14*d,ry+4*d);x.fillText('5 m',x1+6*d,ry+4*d);}
+}
+const ro=new ResizeObserver(()=>{draw();drawThroat(playT)});ro.observe(cv);ro.observe(tc);
+
+/* ---------- audio + export ---------- */
+let ctx=null,node=null,dl=null,busy=false;
+function play(){
+  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+    if(node)try{node.stop()}catch(e){}
+    const b=ctx.createBuffer(1,last.length,FS);b.copyToChannel(last,0);
+    node=ctx.createBufferSource();node.buffer=b;node.connect(ctx.destination);
+    const n0=node,t0=ctx.currentTime+0.02;node.start(t0);
+    const tick=()=>{if(node!==n0)return;const t=ctx.currentTime-t0;
+      if(t<b.duration){playT=Math.max(0,t);draw();drawThroat(playT);requestAnimationFrame(tick)}else{playT=-1;draw();drawThroat(-1)}};
+    requestAnimationFrame(tick);
+  }catch(e){$('status').textContent='Audio could not start here'}
+}
+function go(){
+  if(busy)return;busy=true;$('roar').disabled=true;$('status').textContent='Rendering…';
+  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}
+  setTimeout(async()=>{
+    const t0=performance.now();
+    try{last=await cave(render(cur,smp),cur.cave);if(cur.dist>0)last=await distance(last,cur.dist);
+      {const tv=$('target').value;if(tv!=='off'){const r=toTarget(last,+tv-8*cur.dist);last=r.y;showLoud(r.m,r.limited)}else showLoud(loudness(last,FS),false)}
+      addTake(last);try{spectro(last)}catch(e){}play();try{draw()}catch(e){}
+      $('status').textContent=`${curName} · ${(last.length/FS).toFixed(1)} s · built in ${Math.round(performance.now()-t0)} ms`;
+    }catch(e){$('status').textContent='Render failed: '+e.message}
+    busy=false;$('roar').disabled=false;
+  },30);
+}
+function wav(x){
+  const B=BITS/8,b=new ArrayBuffer(44+x.length*B),v=new DataView(b);let o=0;
+  const s=t=>{for(const ch of t)v.setUint8(o++,ch.charCodeAt(0))},u32=n=>{v.setUint32(o,n,true);o+=4},u16=n=>{v.setUint16(o,n,true);o+=2};
+  s('RIFF');u32(36+x.length*B);s('WAVE');s('fmt ');u32(16);u16(1);u16(1);u32(FS);u32(FS*B);u16(B);u16(BITS);s('data');u32(x.length*B);
+  for(let n=0;n<x.length;n++){const c=Math.max(-1,Math.min(1,x[n]));
+    if(BITS===16){v.setInt16(o,Math.round(c*32767),true);o+=2}
+    else{const q=Math.round(c*8388607)&0xFFFFFF;v.setUint8(o,q&255);v.setUint8(o+1,(q>>8)&255);v.setUint8(o+2,(q>>16)&255);o+=3}}
+  return new Uint8Array(b);
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(d){let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=CRC[(c^d[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipMany(files){ // stored (uncompressed) zip, several files
+  const enc=files.map(f=>({nm:new TextEncoder().encode(f.name),data:typeof f.data==='string'?new TextEncoder().encode(f.data):f.data}));
+  for(const f of enc)f.cr=crc32(f.data);
+  let size=22;for(const f of enc)size+=30+f.nm.length+f.data.length+46+f.nm.length;
+  const b=new ArrayBuffer(size),v=new DataView(b),u=new Uint8Array(b);let o=0;
+  const common=(f)=>{v.setUint16(o,20,true);v.setUint16(o+2,0,true);v.setUint16(o+4,0,true);v.setUint16(o+6,0,true);v.setUint16(o+8,0x21,true);
+    v.setUint32(o+10,f.cr,true);v.setUint32(o+14,f.data.length,true);v.setUint32(o+18,f.data.length,true);v.setUint16(o+22,f.nm.length,true);v.setUint16(o+24,0,true);o+=26};
+  for(const f of enc){f.off=o;v.setUint32(o,0x04034b50,true);o+=4;common(f);u.set(f.nm,o);o+=f.nm.length;u.set(f.data,o);o+=f.data.length}
+  const cd=o;
+  for(const f of enc){v.setUint32(o,0x02014b50,true);v.setUint16(o+4,20,true);o+=6;common(f);
+    v.setUint16(o,0,true);v.setUint16(o+2,0,true);v.setUint16(o+4,0,true);v.setUint32(o+6,0,true);v.setUint32(o+10,f.off,true);o+=14;u.set(f.nm,o);o+=f.nm.length}
+  v.setUint32(o,0x06054b50,true);v.setUint16(o+8,enc.length,true);v.setUint16(o+10,enc.length,true);v.setUint32(o+12,o-cd,true);v.setUint32(o+16,cd,true);
+  return u;
+}
+function zip(name,data){return zipMany([{name,data}])}
+$('save').addEventListener('click',async()=>{
+  if(!last||!dl)return;
+  const base='dragon_'+curName.toLowerCase().replace(/[^a-z0-9]+/g,'_')+'_'+Math.round(FS/1000)+'k'+BITS;
+  try{await dl.save({filename:base+'.zip',data:zip(base+'.wav',wav(last))});$('status').textContent='Saved '+base+'.zip (WAV inside)'}
+  catch(e){$('status').textContent=e&&e.code==='declined'?'Save cancelled':e&&e.code==='host_unavailable'?'Open this page in a browser to save files':'Save unavailable here'}
+});
+const outside=!(window.claude&&claude.use);
+if(outside){ // standalone / installed app: save straight to the device
+  dl={save:async({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return {status:'saved'}}};
+  $('save').hidden=false;
+  try{const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
+    if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+if(!outside)claude.use('desktop').then(async dk=>{try{if(dk&&dk.install&&await dk.install.state()==='available'){$('install').hidden=false;$('install').onclick=()=>dk.install.request().catch(()=>{})}}catch(e){}}).catch(()=>{});
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d;if(d){$('save').hidden=false;if(typeof renderTakes==='function')renderTakes()}}).catch(()=>{});
+
+/* ---------- controls ---------- */
+$('roar').addEventListener('click',go);
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curName=b.dataset.p;cur={couple:.5,turb:.4,pouch:0,pouchSize:.5,dist:0,...P[curName],through:cur.through,blend:cur.blend,sRate:cur.sRate};cur.curves=JSON.parse(JSON.stringify(P[curName].curves||FLAT));drawCurve();sync();go()});
+$('src').addEventListener('change',e=>{cur.src=e.target.value;curName='Custom';sync();go()});
+for(const [k,,,mn,mx,,f] of S){const el=$('s-'+k);
+  el.addEventListener('input',()=>{cur[k]=+el.value;$('o-'+k).textContent=f(cur[k]);if(playT<0)drawThroat(-1)});
+  el.addEventListener('change',()=>{curName='Custom';sync();go()});
+}
+$('mutate').addEventListener('click',()=>{
+  for(const [k,,,mn,mx] of S){if(SMP.includes(k))continue;const r=(mx-mn)*0.08;cur[k]=Math.min(mx,Math.max(mn,cur[k]+(Math.random()*2-1)*r))}
+  for(const k in cur.curves)cur.curves[k]=cur.curves[k].map(v=>Math.max(0,Math.min(1,v+(Math.random()*2-1)*0.06)));
+  curName=curName.endsWith('(var)')?curName:curName+' (var)';sync();drawCurve();go();
+});
+$('rand').addEventListener('click',()=>{
+  for(const [k,,,mn,mx] of S)if(!SMP.includes(k))cur[k]=mn+Math.random()*(mx-mn);
+  cur.size=1+Math.random()*4;cur.pitch=hzToV(18+Math.random()*120);cur.src=['larynx','larynx','boom','syrinx'][Math.floor(Math.random()*4)];
+  cur.curves={jaw:FLAT.jaw.map(()=>0.3+Math.random()*0.7),thr:FLAT.thr.map(()=>0.3+Math.random()*0.4),pit:FLAT.pit.map(()=>0.35+Math.random()*0.3)};
+  curName='Random';sync();drawCurve();go();
+});
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('smpname').textContent='Loading '+f.name+'…';
+  try{
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+    const ab=await f.arrayBuffer();
+    const dec=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+    const sec=Math.min(dec.duration,10);
+    const oc=new OfflineAudioContext(1,Math.ceil(sec*FS),FS);
+    const s=oc.createBufferSource();s.buffer=dec;s.connect(oc.destination);s.start();
+    const r=await oc.startRendering();
+    smp=r.getChannelData(0).slice(0);norm(smp,1);smpName=f.name;
+    {const mm=loudness(r.getChannelData(0),FS);$('smpname').textContent=f.name+' · '+sec.toFixed(1)+' s'+(dec.duration>10?' (first 10 s)':'')+' · '+mm.I.toFixed(1)+' LUFS, peak '+mm.peak.toFixed(1)+' dBFS'}
+    if(!cur.through&&!cur.blend){cur.through=0.6;cur.sRate=0.6}
+    curName='Custom';sync();go();
+  }catch(err){$('smpname').textContent='Could not read that file. Try a WAV or MP3.'}
+  e.target.value='';
+});
+
+/* ---------- movement curve editor ---------- */
+let lane='jaw',dragI=-1;
+const cc=$('curve');
+const LANE={jaw:['Jaw: how far the mouth opens (top = wide)',v=>Math.round(v/0.6*100)+'%'],thr:['Throat width (top = 2× wider, bottom = half)',v=>Math.pow(2,(v-0.5)*2).toFixed(2)+'×'],pit:['Pitch (top = up an octave, bottom = down an octave)',v=>{const st=(v-0.5)*24;return (st>=0?'+':'')+st.toFixed(1)+' st'}]};
+function drawCurve(){
+  const d=fit(cc),x=cc.getContext('2d'),W=cc.width,H=cc.height,a=cur.curves[lane],pad=14*d;
+  const em=col($('roar'),'backgroundColor'),mute=col($('status'),'color'),ink=col(document.body,'color');
+  x.clearRect(0,0,W,H);
+  const X=i=>pad+(W-2*pad)*i/(a.length-1),Y=v=>pad+(H-2*pad)*(1-v);
+  x.strokeStyle=mute;x.globalAlpha=0.35;x.lineWidth=1*d;x.setLineDash([4*d,4*d]);
+  const mid=lane==='jaw'?0.6:0.5;x.beginPath();x.moveTo(pad,Y(mid));x.lineTo(W-pad,Y(mid));x.stroke();x.setLineDash([]);x.globalAlpha=1;
+  x.strokeStyle=em;x.lineWidth=3*d;x.beginPath();
+  for(let k=0;k<=100;k++){const u=k/100,px=pad+(W-2*pad)*u,py=Y(curveAt(a,u));k?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+  a.forEach((v,i)=>{x.beginPath();x.arc(X(i),Y(v),(i===dragI?11:8)*d,0,7);x.fillStyle=i===dragI?em:ink;x.fill()});
+  x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;x.fillText('start',pad,H-3*d);x.fillText('end',W-pad-22*d,H-3*d);
+  $('clabel').textContent=LANE[lane][0]+(dragI>=0?' · '+LANE[lane][1](a[dragI]):'');
+}
+function pick(e){const r=cc.getBoundingClientRect(),a=cur.curves[lane],pad=14;
+  const u=(e.clientX-r.left-pad)/(r.width-2*pad),v=1-(e.clientY-r.top-pad)/(r.height-2*pad);return [Math.max(0,Math.min(a.length-1,Math.round(u*(a.length-1)))),Math.max(0,Math.min(1,v))]}
+cc.addEventListener('pointerdown',e=>{e.preventDefault();cc.setPointerCapture(e.pointerId);const [i,v]=pick(e);dragI=i;cur.curves[lane][i]=v;drawCurve()});
+cc.addEventListener('pointermove',e=>{if(dragI<0)return;const [,v]=pick(e);cur.curves[lane][dragI]=v;drawCurve()});
+const endDrag=()=>{if(dragI<0)return;dragI=-1;drawCurve();curName='Custom';sync();go()};
+cc.addEventListener('pointerup',endDrag);cc.addEventListener('pointercancel',endDrag);
+$('lanes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='creset'){cur.curves[lane]=FLAT[lane].slice();drawCurve();curName='Custom';sync();go();return}
+  lane=b.dataset.l;for(const o of $('lanes').querySelectorAll('[data-l]'))o.setAttribute('aria-pressed',o.dataset.l===lane);drawCurve()});
+new ResizeObserver(drawCurve).observe(cc);
+
+
+
+/* ---------- loudness (ITU-R BS.1770 / EBU R128, mono) ---------- */
+function biq(x,b0,b1,b2,a0,a1,a2){const y=new Float32Array(x.length);let x1=0,x2=0,y1=0,y2=0;b0/=a0;b1/=a0;b2/=a0;a1/=a0;a2/=a0;
+  for(let n=0;n<x.length;n++){const v=b0*x[n]+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=x[n];y2=y1;y1=v;y[n]=v}return y}
+function kweight(x,fs){
+  let A=Math.pow(10,4/40),w=2*Math.PI*1500/fs,c=Math.cos(w),al=Math.sin(w)/(2*Math.SQRT1_2),sA=Math.sqrt(A);
+  let y=biq(x,A*((A+1)+(A-1)*c+2*sA*al),-2*A*((A-1)+(A+1)*c),A*((A+1)+(A-1)*c-2*sA*al),(A+1)-(A-1)*c+2*sA*al,2*((A-1)-(A+1)*c),(A+1)-(A-1)*c-2*sA*al);
+  w=2*Math.PI*38/fs;c=Math.cos(w);al=Math.sin(w)/(2*0.5);
+  return biq(y,(1+c)/2,-(1+c),(1+c)/2,1+al,-2*c,1-al)}
+function loudness(x,fs){
+  const k=kweight(x,fs),B=Math.round(0.4*fs),H=Math.round(0.1*fs),blocks=[];
+  for(let s0=0;s0+B<=k.length;s0+=H){let m=0;for(let n=s0;n<s0+B;n++)m+=k[n]*k[n];blocks.push(m/B)}
+  if(!blocks.length){let m=0;for(const v of k)m+=v*v;blocks.push(m/Math.max(1,k.length))}
+  const L=m=>-0.691+10*Math.log10(m+1e-20);
+  let g=blocks.filter(m=>L(m)>-70);if(!g.length)return {I:-Infinity,S:-Infinity,peak:-Infinity};
+  const rel=L(g.reduce((a,b)=>a+b,0)/g.length)-10;g=g.filter(m=>L(m)>rel);
+  const I=L(g.reduce((a,b)=>a+b,0)/g.length);
+  let S=-Infinity;const B3=Math.round(3*fs);
+  for(let s0=0;s0<Math.max(1,k.length-B3);s0+=Math.round(fs*0.5)){let m=0,e=Math.min(k.length,s0+B3);for(let n=s0;n<e;n++)m+=k[n]*k[n];S=Math.max(S,L(m/(e-s0)))}
+  let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
+  return {I,S,peak:20*Math.log10(pk+1e-12)}}
+function toTarget(y,target){ // gain to the target, but never past -1 dBFS sample peak
+  const m=loudness(y,FS);if(!Number.isFinite(m.I))return {y,m,limited:false};
+  let g=Math.pow(10,(target-m.I)/20),pk=Math.pow(10,m.peak/20),limited=false;
+  if(pk*g>0.891){g=0.891/pk;limited=true}
+  const out=new Float32Array(y.length);for(let n=0;n<y.length;n++)out[n]=y[n]*g;
+  return {y:out,m:loudness(out,FS),limited}}
+function fmtL(m,limited){return `${m.I.toFixed(1)} LUFS · short-term max ${m.S.toFixed(1)} · peak ${m.peak.toFixed(1)} dBFS`+(limited?' · held back by the −1 dB peak limit':'')}
+function showLoud(m,limited){$('lufs').textContent=fmtL(m,limited);const p=Math.max(0,Math.min(1,(m.I+40)/40));$('lufsbar').style.width=(p*100).toFixed(1)+'%'}
+/* ---------- distance: air absorption, valley echo, more room than voice ---------- */
+async function distance(y,dist){
+  if(dist<=0.001)return y;
+  const fc=Math.max(500,16000*Math.exp(-3.2*dist)),a=1-Math.exp(-2*Math.PI*fc/FS);
+  const x=new Float32Array(y.length);let s1=0,s2=0;
+  for(let n=0;n<y.length;n++){s1+=a*(y[n]-s1);s2+=a*(s1-s2);x[n]=s2}
+  // one slapback off a far hillside
+  const D=Math.round(FS*(0.18+0.5*dist)),eg=0.35*dist;
+  const ir=caveIR(0.6+0.4*dist);
+  try{
+    const oc=new OfflineAudioContext(1,x.length+D+ir.length,FS);
+    const b=oc.createBuffer(1,x.length,FS);b.copyToChannel(x,0);
+    const ib=oc.createBuffer(1,ir.length,FS);ib.copyToChannel(ir,0);
+    const src=oc.createBufferSource();src.buffer=b;
+    const dry=oc.createGain();dry.gain.value=1/(1+6*dist);
+    const cv=oc.createConvolver();cv.normalize=true;cv.buffer=ib;
+    const wet=oc.createGain();wet.gain.value=0.35+0.5*dist;
+    const dl=oc.createDelay(2);dl.delayTime.value=D/FS;const lp=oc.createBiquadFilter();lp.type='lowpass';lp.frequency.value=fc*0.6;
+    const eG=oc.createGain();eG.gain.value=eg;
+    src.connect(dry).connect(oc.destination);
+    src.connect(cv).connect(wet).connect(oc.destination);
+    src.connect(dl).connect(lp).connect(eG).connect(oc.destination);eG.connect(cv);
+    src.start();
+    const r=await oc.startRendering(),out=r.getChannelData(0).slice(0);norm(out,0.7);return out;
+  }catch(e){norm(x,0.7);return x}
+}
+async function kitExtras(y,q){return [['',y],['_far',await distance(y,0.75)]]}
+/* ---------- dragon kit ---------- */
+function copyP(p){const q={...p};q.curves=JSON.parse(JSON.stringify(p.curves||FLAT));return q}
+function varied(p,amt){const q=copyP(p);
+  for(const [k,,,mn,mx] of S){if(SMP.includes(k))continue;q[k]=Math.min(mx,Math.max(mn,q[k]+(Math.random()*2-1)*(mx-mn)*amt))}
+  for(const k in q.curves)q.curves[k]=q.curves[k].map(v=>Math.max(0,Math.min(1,v+(Math.random()*2-1)*amt*0.8)));return q}
+const KIT=[
+ ['roar',4,p=>varied(p,0.07)],
+ ['growl',2,p=>{const q=copyP(p);q.mouth*=0.4;q.rasp=Math.min(1,q.rasp+0.25);q.dual=Math.min(1,q.dual+0.2);q.pitch=hzToV(Math.max(12,pitchHz(q.pitch)*0.75));q.sweep=0.1;q.dur=2.4;q.curves.jaw=[.5,.55,.5,.55,.5,.45];return varied(q,0.05)}],
+ ['snort',2,p=>{const q=copyP(p);q.nose=1;q.mouth=0;q.dur=0.9;q.breath=Math.max(q.breath,0.75);q.sweep=0.2;q.pouch=0;q.sub*=0.5;return varied(q,0.06)}],
+ ['breath',1,p=>{const q=copyP(p);q.src='breath';q.breath=1;q.dur=2;q.sub*=0.3;q.mouth=Math.max(0.5,q.mouth);return q}],
+ ['death',1,p=>{const q=copyP(p);q.dur=Math.min(6,q.dur*1.7);q.rasp=Math.min(1,q.rasp+0.2);q.curves.jaw=[.8,.9,.7,.5,.35,.2];q.curves.pit=[.55,.5,.4,.3,.2,.1];return q}]
+];
+let kitFiles=null;
+async function buildKit(){
+  if(busy)return;busy=true;$('kit').disabled=true;$('roar').disabled=true;kitFiles=null;
+  const base=copyP(cur),name=(typeof profileName==='function'?profileName():'dragon'),jobs=[];
+  for(const [kind,count,fn] of KIT)for(let i=1;i<=count;i++)jobs.push([kind,i,fn]);
+  const files=[];let bytes=0;
+  try{
+    for(let j=0;j<jobs.length;j++){const [kind,i,fn]=jobs[j];
+      $('status').textContent=`Building kit ${j+1}/${jobs.length}: ${kind} ${i}…`;
+      await new Promise(r=>setTimeout(r,20));
+      const q=fn(base);q.dist=0;let y=await cave(render(q,smp),q.cave);
+      const outs=await kitExtras(y,q);
+      for(let [suf,yy] of outs){const tv=$('target').value;if(tv!=='off')yy=toTarget(yy,+tv-(suf?6:0)).y;const w=wav(yy);bytes+=w.length;files.push({name:`${name}_${kind}_${String(i).padStart(2,'0')}${suf}.wav`,data:w})}
+    }
+    files.push({name:`${name}_voice.json`,data:JSON.stringify({name,format:{rate:FS,bits:BITS},settings:base},null,1)});
+    kitFiles=files;
+    $('status').textContent=`Kit ready: ${files.length-1} sounds, ${(bytes/1048576).toFixed(1)} MB. Tap Save kit.`;
+    $('kitsave').hidden=!dl;
+    if(!dl)$('status').textContent+=' (Saving needs the page opened in Claude or a browser.)';
+  }catch(e){$('status').textContent='Kit failed: '+e.message}
+  busy=false;$('kit').disabled=false;$('roar').disabled=false;
+}
+$('kit').addEventListener('click',buildKit);
+$('kitsave').addEventListener('click',async()=>{
+  if(!kitFiles||!dl)return;const name=(typeof profileName==='function'?profileName():'dragon');
+  try{await dl.save({filename:`${name}_kit_${Math.round(FS/1000)}k${BITS}.zip`,data:zipMany(kitFiles)});$('status').textContent='Kit saved';$('kitsave').hidden=true}
+  catch(e){$('status').textContent=e&&e.code==='declined'?'Save cancelled':e&&e.code==='host_unavailable'?'Open this page in a browser to save files':'Save unavailable here'}
+});
+
+/* ---------- saved dragon voices ---------- */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let voices=[],activeVoice='';
+try{voices=JSON.parse(localStorage.getItem('dt-voices')||'[]');if(!Array.isArray(voices))voices=[]}catch(e){voices=[]}
+function storeVoices(){try{localStorage.setItem('dt-voices',JSON.stringify(voices));return true}catch(e){$('pnote').textContent='This browser would not keep voices. Use Export to keep them.';return false}}
+function profileName(){return (activeVoice||'dragon').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'dragon'}
+function renderVoices(){
+  $('plist').innerHTML=voices.length?voices.map((v,i)=>`<li class="${v.name===activeVoice?'on':''}"><span class="nm">${esc(v.name)}</span><button data-a="load" data-i="${i}">Load</button><button data-a="del" data-i="${i}" aria-label="Delete ${esc(v.name)}">Delete</button></li>`).join(''):'<li class="empty">No saved voices yet.</li>';
+}
+$('psave').addEventListener('click',()=>{
+  const name=$('pname').value.trim()||('Dragon '+(voices.length+1));
+  const rec={name,settings:copyP(cur),saved:Date.now()};
+  const i=voices.findIndex(v=>v.name===name);if(i>=0)voices[i]=rec;else voices.unshift(rec);
+  activeVoice=name;storeVoices();renderVoices();$('pnote').textContent=`Saved “${name}”. Kits now use this name.`;
+});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,v=voices[i];if(!v)return;
+  if(b.dataset.a==='load'){cur={...cur,...copyP(v.settings)};activeVoice=v.name;$('pname').value=v.name;curName=v.name;sync();drawCurve();renderVoices();go()}
+  else{const undo=voices.splice(i,1)[0];storeVoices();renderVoices();
+    $('pnote').innerHTML=`Deleted “${esc(undo.name)}”. <button id="pundo" style="min-height:36px">Undo</button>`;
+    $('pundo').onclick=()=>{voices.splice(i,0,undo);storeVoices();renderVoices();$('pnote').textContent='Restored.'}}
+});
+$('pexport').addEventListener('click',async()=>{
+  if(!voices.length){$('pnote').textContent='Nothing to export yet.';return}
+  if(!dl){$('pnote').textContent='Export needs the page opened in Claude or a browser.';return}
+  try{await dl.save({filename:'dragon_voices.json',data:JSON.stringify({app:'Dragon Throat',voices},null,1)});$('pnote').textContent='Exported.'}
+  catch(e){$('pnote').textContent=e&&e.code==='declined'?'Export cancelled':'Export unavailable here'}
+});
+$('pimport').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());
+    const list=Array.isArray(j.voices)?j.voices:j.settings?[{name:j.name||f.name.replace(/\.json$/,''),settings:j.settings}]:[];
+    let n=0;for(const v of list){if(!v||!v.settings||typeof v.settings!=='object')continue;const name=String(v.name||'Imported').slice(0,40);
+      const clean={};for(const [k,,,mn,mx] of S){const x=+v.settings[k];clean[k]=Number.isFinite(x)?Math.min(mx,Math.max(mn,x)):cur[k]}
+      clean.src=['folds','larynx','syrinx','boom','breath'].includes(v.settings.src)?v.settings.src:'folds';
+      clean.curves=FLAT;try{const c=v.settings.curves;if(c&&['jaw','thr','pit'].every(k=>Array.isArray(c[k])&&c[k].length===6))clean.curves={jaw:c.jaw.map(Number),thr:c.thr.map(Number),pit:c.pit.map(Number)}}catch(err){}
+      const rec={name,settings:copyP(clean),saved:Date.now()};const i=voices.findIndex(x=>x.name===name);if(i>=0)voices[i]=rec;else voices.push(rec);n++}
+    storeVoices();renderVoices();$('pnote').textContent=n?`Imported ${n} voice${n>1?'s':''}.`:'No voices found in that file.';
+  }catch(err){$('pnote').textContent='Could not read that file.'}
+  e.target.value='';
+});
+renderVoices();
+
+/* ---------- recent takes ---------- */
+const takes=[];let takeId=0;
+function addTake(y){takes.unshift({id:++takeId,name:curName,y,fs:FS,bits:BITS,p:copyP(cur),t:new Date()});if(takes.length>10)takes.pop();renderTakes()}
+function renderTakes(){
+  $('takes').innerHTML=takes.map(t=>`<li><span class="nm">#${t.id} ${esc(t.name)}</span><button data-a="play" data-id="${t.id}">Play</button><button data-a="use" data-id="${t.id}">Use</button>${dl?`<button data-a="save" data-id="${t.id}">Save</button>`:''}<small>${(t.y.length/t.fs).toFixed(1)} s · ${Math.round(t.fs/1000)} kHz ${t.bits}-bit · ${t.t.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}</small></li>`).join('')||'<li class="empty">Each render lands here. The last 10 are kept.</li>';
+}
+$('takes').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const t=takes.find(x=>x.id===+b.dataset.id);if(!t)return;
+  if(b.dataset.a==='play'||b.dataset.a==='use'){
+    if(b.dataset.a==='use'){cur={...cur,...copyP(t.p)};curName=t.name;sync();drawCurve()}
+    const keepFS=FS;FS=t.fs;last=t.y;try{spectro(last)}catch(err){}play();draw();FS=keepFS;
+    $('status').textContent=`Take #${t.id} · ${t.name}`+(b.dataset.a==='use'?' · settings restored':'')}
+  else if(b.dataset.a==='save'&&dl){const keep=[FS,BITS];FS=t.fs;BITS=t.bits;const base=`dragon_take${t.id}_${t.name.toLowerCase().replace(/[^a-z0-9]+/g,'_')}_${Math.round(FS/1000)}k${BITS}`;const data=zip(base+'.wav',wav(t.y));[FS,BITS]=keep;
+    try{await dl.save({filename:base+'.zip',data});$('status').textContent='Saved take #'+t.id}catch(err){$('status').textContent=err&&err.code==='declined'?'Save cancelled':'Save unavailable here'}}
+});
+function setFmt(k){if(!FMTS[k])k='96-24';[FS,BITS]=FMTS[k];$('fmt').value=k}
+try{setFmt(localStorage.getItem('dt-fmt')||'96-24')}catch(e){setFmt('96-24')}
+try{const t=localStorage.getItem('dt-target');if(t&&[...$('target').options].some(o=>o.value===t))$('target').value=t}catch(e){}
+$('target').addEventListener('change',e=>{try{localStorage.setItem('dt-target',e.target.value)}catch(err){};go()});
+$('fmt').addEventListener('change',e=>{setFmt(e.target.value);try{localStorage.setItem('dt-fmt',e.target.value)}catch(err){}
+  if(smpName)$('smpname').textContent+=' · reload the recording for the new rate';
+  go()});
+sync();draw();drawThroat(-1);drawCurve();
+}
+</script>
+</body>
+</html>
