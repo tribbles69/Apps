@@ -181,6 +181,7 @@ const S=[
  ['flutter','Lip / jowl flutter','g-body',0,1,0.01,pct],
  ['flutRate','Flutter rate','g-body',10,50,1,v=>v+' Hz'],
  ['wet','Wet / muffled tissue','g-res',0,1,0.01,pct],
+ ['soft','Soft, moving walls','g-res',0,1,0.01,pct],
  ['chest','Chest resonance','g-res',0,1,0.01,pct],
  ['chestF','Chest pitch','g-res',20,90,1,v=>v+' Hz'],
  ['pouch','Throat pouch','g-res',0,1,0.01,pct],
@@ -214,7 +215,7 @@ const P={
  'Ankylosaur hum':{chest:.4,chestF:40,pouch:0.35,pouchSize:0.5,nose:.9,nasLen:2.6,coil:.9,dual:.2,src:'boom',pitch:hzToV(38),sweep:.1,rasp:.15,breath:.1,size:2.5,throat:4,mouth:0,dur:3,wet:.45,crest:0,crestLen:1,sub:.5,subF:30,cave:.35},
  'Alduin':{trach:4,inhale:.7,inhaleLen:.9,chest:.5,chestF:32,pouch:0.4,pouchSize:0.7,curves:{jaw:[.3,.7,1,.9,.8,.5],thr:[.45,.55,.65,.6,.55,.45],pit:[.42,.52,.58,.55,.5,.38]},nose:0.3,nasLen:2,coil:0.3,dual:0.5,src:'folds',pitch:hzToV(24),sweep:.35,rasp:.75,breath:.25,size:5,throat:7,mouth:.6,dur:4,wet:.45,crest:.25,crestLen:2.6,sub:.9,subF:22,cave:.6}
 };
-let cur={couple:.5,turb:.4,pouch:0,pouchSize:.5,dist:0,trach:0,side:0,sideSt:7,chest:0,chestF:45,inhale:0,inhaleLen:.6,flutter:0,flutRate:25,...P['Roar'],through:0,blend:0,sRate:1};cur.curves=JSON.parse(JSON.stringify({...FLAT,...(P['Roar'].curves||{})}));
+let cur={couple:.5,turb:.4,soft:.4,pouch:0,pouchSize:.5,dist:0,trach:0,side:0,sideSt:7,chest:0,chestF:45,inhale:0,inhaleLen:.6,flutter:0,flutRate:25,...P['Roar'],through:0,blend:0,sRate:1};cur.curves=JSON.parse(JSON.stringify({...FLAT,...(P['Roar'].curves||{})}));
 let _x, curName='Roar', smp=null, smpName='';
 
 const $=id=>document.getElementById(id);
@@ -270,7 +271,7 @@ function pulse(type,x){
   return x<tp?0.5*(1-Math.cos(Math.PI*x/tp)):x<tp+tn?0.5*(1+Math.cos(Math.PI*(x-tp)/tn)):0;
 }
 function render(p,smp){
-  const N=Math.max(8,Math.round(p.size/(C/FS)));
+  const Nx=p.size/(C/FS),N=Math.max(8,Math.floor(Nx-0.5)),dFr=Math.max(0.5,Math.min(1.5,Nx-N)),apA=(1-dFr)/(1+dFr);
   const useS=smp&&(p.through>0||p.blend>0), rate=p.sRate;
   const sDur=useS?smp.length/rate/FS:0;
   const body=Math.max(p.dur,sDur);
@@ -278,22 +279,31 @@ function render(p,smp){
   const len=preN+Math.floor(FS*(body+0.5)), voicedLen=preN+Math.floor(FS*p.dur);
   const oBuf=new Float32Array(len), cBuf=new Float32Array(len), mw=new Float32Array(len), env=new Float32Array(len), fr=new Float32Array(len);
   let R=new Float64Array(N),L=new Float64Array(N),Rn=new Float64Array(N),Ln=new Float64Array(N);
-  const A=new Float64Array(N), K=new Float64Array(N-1);
+  const A=new Float64Array(N), K=new Float64Array(N-1), KT=new Float64Array(N-1), dK=new Float64Array(N-1);let first=true;
   const fade=Math.pow(0.93-p.wet*0.55,1/(2*N));
   // wet walls soak up treble: bigger, wetter throats are darker
   const fcW=Math.min(6000,Math.max(350,5000/(1+p.size)*(1.25-p.wet)));
-  const aW=1-Math.exp(-2*Math.PI*fcW/FS);
+  const aW=1-Math.exp(-2*Math.PI*Math.min(0.45*FS,fcW*2.5)/FS);
+  // treble loss spread along the airway: 12 gentle low-passes instead of one lump at each end
+  const NLD=12,lpIx=[],aD=1-Math.exp(-2*Math.PI*Math.min(0.45*FS,fcW*9)/FS),LRs=new Float64Array(NLD),LLs=new Float64Array(NLD);
+  for(let j=0;j<NLD;j++)lpIx.push(Math.max(1,Math.min(N-2,Math.round((j+0.5)*N/NLD))));
+  // mouth radiation: rises with frequency only up to ~c/(2πa), then flat
+  const aRad=1/(1+2*Math.PI*Math.max(60,C/(2*Math.PI*(0.04+0.06*p.size)))/FS),aRadN=1/(1+2*Math.PI*700/FS);
+  let radY=0,radNY=0,apLx=0,apLy=0,apGx=0,apGy=0;
+  const wn=new Float64Array(8);
   const f0=pitchHz(p.pitch);
-  let lipR=0;
+  let lipR=0,lipT=0,dLip=0;
   let tw=1,tg=0.5,ci=-1,turbG=0;
   const i10=Math.max(1,Math.round(0.1*N));
-  function areas(m){
+  function areas(m,t){
     let am=1e9;
+    for(let r=0;r<8;r++)wn[r]+=0.08*((Math.random()*2-1)-wn[r]);
+    const breathe=1+p.soft*0.07*Math.sin(2*Math.PI*0.6*t+w2)+p.soft*0.04*Math.sin(2*Math.PI*1.7*t+w1);
     for(let i=0;i<N;i++){const x=i/(N-1);
-      A[i]=areaAt(p,x,m,tw,tg);if(i>=i10&&A[i]<am){am=A[i];ci=i}}
+      A[i]=areaAt(p,x,m,tw*(x>0.06&&x<0.88?breathe:1),tg)*(x>0.06?1+p.soft*0.12*wn[Math.min(7,(x*8)|0)]:1);if(i>=i10&&A[i]<am){am=A[i];ci=i}}
     turbG=p.turb*Math.pow(Math.max(0,1-am/2),1.2)*Math.sqrt(2/Math.max(0.05,am))*TG;
-    for(let i=0;i<N-1;i++)K[i]=(A[i]-A[i+1])/(A[i]+A[i+1]);
-    lipR=Math.max(-0.9,Math.min(0.92,0.92-1.8*m));
+    for(let i=0;i<N-1;i++){KT[i]=(A[i]-A[i+1])/(A[i]+A[i+1]);if(first)K[i]=KT[i];dK[i]=(KT[i]-K[i])/64}
+    lipT=Math.max(-0.9,Math.min(0.92,0.92-1.8*m));if(first)lipR=lipT;dLip=(lipT-lipR)/64;first=false;
   }
   // nasal branch splits off at the back of the throat
   const hasNose=p.nose>0.005, jv=Math.max(2,Math.round(0.55*N));
@@ -336,7 +346,8 @@ function render(p,smp){
     const m=Math.min(1,p.mouth*Math.sqrt(drive)*jawF);
     fph+=p.flutRate*(1+0.1*Math.sin(2*Math.PI*0.9*t+w1))/FS;if(fph>=1)fph-=1;
     const fl=p.flutter>0?Math.sin(2*Math.PI*fph):0;
-    if((n&63)===0)areas(Math.min(1,m+p.flutter*0.35*Math.max(0,fl)*Math.sqrt(drive)));
+    if((n&63)===0)areas(Math.min(1,m+p.flutter*0.35*Math.max(0,fl)*Math.sqrt(drive)),t);
+    lipR+=dLip;
     mw[n]=m;
     // slow random pitch drift, like a real animal
     if((n&511)===0)dT=(Math.random()*2-1)*0.035*(0.4+p.rasp);
@@ -371,22 +382,23 @@ function render(p,smp){
     if(Nt){const upTop=TU[tk],dnBot=TD[tk];gLP+=aW*(dnBot-gLP);
       const kT=(AT-A[0])/(AT+A[0]),w0=kT*(upTop+L[0]),upIn=src*0.5+0.75*gLP;
       Rn[0]=(upTop-w0)*fade;TU[tk]=upIn*gT;TD[tk]=(L[0]+w0)*gT;tk=(tk+1)%Nt;pBot=upIn+dnBot}
-    else{gLP+=aW*(L[0]-gLP);Rn[0]=(src*0.5+0.75*gLP)*fade}
-    Ln[N-1]=lipR*lLP;
-    for(let i=0;i<N-1;i++){if(hasNose&&i===jv-1)continue;const k=K[i]*(R[i]+L[i+1]);Rn[i+1]=(R[i]-k)*fade;Ln[i]=(L[i+1]+k)*fade}
+    else{gLP+=aW*(L[0]-gLP);const gy=apA*gLP+apGx-apA*apGy;apGx=gLP;apGy=gy;Rn[0]=(src*0.5+0.75*gy)*fade}
+    {const ly=apA*lLP+apLx-apA*apLy;apLx=lLP;apLy=ly;Ln[N-1]=lipR*ly}
+    for(let i=0;i<N-1;i++){const kk=K[i]+dK[i];K[i]=kk;if(hasNose&&i===jv-1)continue;const k=kk*(R[i]+L[i+1]);Rn[i+1]=(R[i]-k)*fade;Ln[i]=(L[i+1]+k)*fade}
     if(hasNose){const i=jv-1,Al=A[i],Ar=A[i+1],An=NA[0],S=Al+Ar+An,inL=R[i],inR=L[i+1],inN=NL[0];
       const rl=(2*Al-S)/S,rr=(2*Ar-S)/S,rn=(2*An-S)/S;
       Ln[i]=(rl*inL+(1+rl)*(inR+inN))*fade;Rn[i+1]=(rr*inR+(1+rr)*(inL+inN))*fade;NRn[0]=(rn*inN+(1+rn)*(inL+inR))*fadeN;
       for(let j=0;j<Nn-1;j++){const k=NK[j]*(NR[j]+NL[j+1]);NRn[j+1]=(NR[j]-k)*fadeN;NLn[j]=(NL[j+1]+k)*fadeN}
       nLP+=aW*(NR[Nn-1]-nLP);NLn[Nn-1]=-0.85*nLP;
-      const no=NR[Nn-1]*0.15;nBuf[n]=no-prevN;prevN=no;
+      const no=NR[Nn-1]*0.15;radNY=aRadN*(radNY+no-prevN);nBuf[n]=radNY;prevN=no;
       let q=NR;NR=NRn;NRn=q;q=NL;NL=NLn;NLn=q}
+    for(let j=0;j<NLD;j++){const ix=lpIx[j];LRs[j]+=aD*(Rn[ix]-LRs[j]);Rn[ix]=LRs[j];LLs[j]+=aD*(Ln[ix]-LLs[j]);Ln[ix]=LLs[j]}
     if(turbG>0&&ci>0){const tn=(w-n1)*0.7+(n1-n2)*0.6;Rn[ci]+=tn*turbG*(e*(0.35+0.65*sLP)+ei*0.25)}
     if(p.pouch>0){inf+=pRate*(e-inf);
       if((n&63)===0){const fp=pf0*(1.5-0.7*inf);pg=Math.tan(Math.PI*Math.min(0.45*FS,fp)/FS);pa1=1/(1+pg*(pg+pk));pa2=pg*pa1;pa3=pg*pa2;pInf[n>>9]=inf}
       const v0=R[jp]+L[jp],v3=v0-ic2,v1=pa1*ic1+pa2*v3,v2=ic2+pa2*ic1+pa3*v3;ic1=2*v1-ic1;ic2=2*v2-ic2;pBuf[n]=v1*(0.25+0.75*inf)}
     const lip=R[N-1]*(1+lipR);
-    oBuf[n]=lip-prevLip;prevLip=lip;
+    radY=aRad*(radY+lip-prevLip);oBuf[n]=radY;prevLip=lip;
     tl+=aT*((R[N-1]+L[N-1])-tl);cBuf[n]=tl*(1+p.flutter*0.9*Math.sqrt(drive)*fl);
     let s=R;R=Rn;Rn=s;s=L;L=Ln;Ln=s;
   }
@@ -419,6 +431,9 @@ function caveIR(amt){
   let lp=0;
   for(let i=0;i<n;i++){const t=i/FS, a=0.85*Math.exp(-t*2.2)+0.04;
     lp+=a*((Math.random()*2-1)-lp);ir[pre+i]=lp*Math.exp(-6.9*t/T)}
+  // a handful of discrete early reflections off nearby rock
+  let pk=0;for(let i=0;i<Math.min(ir.length,FS*0.2);i++)pk=Math.max(pk,Math.abs(ir[i]));
+  for(let k=0;k<9;k++){const at=pre+Math.floor(FS*(0.004+Math.random()*0.045)*(1+amt));if(at<ir.length)ir[at]+=(Math.random()<0.5?-1:1)*pk*(1.6-k*0.14)}
   return ir;
 }
 async function cave(y,amt){
@@ -612,7 +627,7 @@ $('roar').addEventListener('click',go);
 $('play').addEventListener('click',()=>{if(!last){go();return}if(node)stopPlay();else play()});
 $('loop').setAttribute('aria-pressed',looping);
 $('loop').addEventListener('click',()=>{looping=!looping;$('loop').setAttribute('aria-pressed',looping);try{localStorage.setItem('dt-loop',looping?'1':'0')}catch(e){}if(node)node.loop=looping});
-$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curName=b.dataset.p;cur={couple:.5,turb:.4,pouch:0,pouchSize:.5,dist:0,trach:0,side:0,sideSt:7,chest:0,chestF:45,inhale:0,inhaleLen:.6,flutter:0,flutRate:25,...P[curName],through:cur.through,blend:cur.blend,sRate:cur.sRate};cur.curves=JSON.parse(JSON.stringify({...FLAT,...(P[curName].curves||{})}));drawCurve();sync();go()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curName=b.dataset.p;cur={couple:.5,turb:.4,soft:.4,pouch:0,pouchSize:.5,dist:0,trach:0,side:0,sideSt:7,chest:0,chestF:45,inhale:0,inhaleLen:.6,flutter:0,flutRate:25,...P[curName],through:cur.through,blend:cur.blend,sRate:cur.sRate};cur.curves=JSON.parse(JSON.stringify({...FLAT,...(P[curName].curves||{})}));drawCurve();sync();go()});
 $('src').addEventListener('change',e=>{cur.src=e.target.value;curName='Custom';sync();go()});
 for(const [k,,,mn,mx,,f] of S){const el=$('s-'+k);
   el.addEventListener('input',()=>{cur[k]=+el.value;$('o-'+k).textContent=f(cur[k]);if(playT<0)drawThroat(-1)});
