@@ -123,7 +123,7 @@ select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;
     <fieldset><legend>Weight &amp; room</legend><div id="g-room"></div></fieldset>
     <fieldset class="wide"><legend>Movement over the call</legend>
       <div class="lanes" id="lanes" role="tablist">
-        <button data-l="jaw" aria-pressed="true">Jaw</button><button data-l="thr" aria-pressed="false">Throat width</button><button data-l="pit" aria-pressed="false">Pitch</button>
+        <button data-l="jaw" aria-pressed="true">Jaw</button><button data-l="thr" aria-pressed="false">Throat width</button><button data-l="pit" aria-pressed="false">Pitch</button><button data-l="ton" aria-pressed="false">Tongue</button>
         <button id="creset" class="ghost">Flatten</button>
       </div>
       <div class="curve"><canvas id="curve" aria-label="Movement curve editor: drag the points up and down"></canvas></div>
@@ -160,6 +160,7 @@ select{font:16px Inter,sans-serif;min-height:44px;width:100%;border-radius:10px;
 {
 let FS=96000, BITS=24; const C=343;
 const FMTS={'96-24':[96000,24],'48-24':[48000,24],'44-16':[44100,16]};
+const FLAT={jaw:[.6,.6,.6,.6,.6,.6],thr:[.5,.5,.5,.5,.5,.5],pit:[.5,.5,.5,.5,.5,.5],ton:[.5,.5,.5,.5,.5,.5]};
 const S=[
  ['pitch','Pitch','g-src',0,1,0.001,v=>Math.round(pitchHz(v))+' Hz'],
  ['sweep','Pitch sweep','g-src',0,1,0.01,pct],
@@ -167,12 +168,21 @@ const S=[
  ['breath','Breathiness','g-src',0,1,0.01,pct],
  ['dual','Fold asymmetry (creak)','g-src',0,1,0.01,pct],
  ['couple','Fold–throat coupling','g-src',0,1,0.01,pct],
+ ['side','Second syrinx side (syrinx only)','g-src',0,1,0.01,pct],
+ ['sideSt','Second side pitch','g-src',-12,12,1,v=>(v>0?'+':'')+v+' st'],
  ['turb','Turbulence at narrow spots','g-src',0,1,0.01,pct],
  ['size','Tract length','g-body',0.3,5,0.05,v=>v.toFixed(2)+' m'],
+ ['trach','Coiled windpipe','g-body',0,8,0.1,v=>v<0.05?'none':'+'+v.toFixed(1)+' m'],
  ['throat','Throat width','g-body',0.5,8,0.1,v=>v.toFixed(1)+'×'],
  ['mouth','Mouth opening','g-body',0,1,0.01,pct],
  ['dur','Call length','g-body',0.5,6,0.1,v=>v.toFixed(1)+' s'],
+ ['inhale','Inhale before the call','g-body',0,1,0.01,pct],
+ ['inhaleLen','Inhale length','g-body',0.2,1.5,0.05,v=>v.toFixed(2)+' s'],
+ ['flutter','Lip / jowl flutter','g-body',0,1,0.01,pct],
+ ['flutRate','Flutter rate','g-body',10,50,1,v=>v+' Hz'],
  ['wet','Wet / muffled tissue','g-res',0,1,0.01,pct],
+ ['chest','Chest resonance','g-res',0,1,0.01,pct],
+ ['chestF','Chest pitch','g-res',20,90,1,v=>v+' Hz'],
  ['pouch','Throat pouch','g-res',0,1,0.01,pct],
  ['pouchSize','Pouch size','g-res',0,1,0.01,v=>Math.round(400*(1-0.85*v))+' Hz'],
  ['crest','Crest honk','g-res',0,1,0.01,pct],
@@ -194,17 +204,17 @@ function pitchHz(v){return 12*Math.pow(400/12,v)}
 function hzToV(h){return Math.log(h/12)/Math.log(400/12)}
 
 const P={
- 'Roar':{curves:{jaw:[.35,.95,.45,.9,.75,.4],thr:[.5,.55,.45,.55,.5,.45],pit:[.45,.55,.5,.55,.5,.4]},nose:0.15,nasLen:1.2,coil:0.2,dual:0.4,src:'folds',pitch:hzToV(55),sweep:.5,rasp:.6,breath:.3,size:3.5,throat:4,mouth:.8,dur:2.6,wet:.4,crest:0,crestLen:1.5,sub:.4,subF:28,cave:.35},
- 'Growl':{pouch:0.25,pouchSize:0.45,curves:{jaw:[.5,.55,.6,.55,.6,.5],thr:[.6,.5,.4,.35,.4,.5],pit:[.5,.5,.48,.5,.47,.45]},nose:0.3,nasLen:1,coil:0.2,dual:0.75,src:'folds',pitch:hzToV(32),sweep:.1,rasp:.9,breath:.2,size:2.6,throat:3,mouth:.3,dur:3,wet:.5,crest:0,crestLen:1.5,sub:.5,subF:30,cave:.2},
- 'Boom':{pouch:0.8,pouchSize:0.6,nose:0.4,nasLen:1.6,coil:0.3,dual:0.3,src:'boom',pitch:hzToV(30),sweep:.15,rasp:.1,breath:.05,size:4,throat:6,mouth:0,dur:3.5,wet:.6,crest:0,crestLen:1.5,sub:.8,subF:25,cave:.45},
- 'Crest honk':{nose:0.2,nasLen:1.2,coil:0.2,dual:0.2,src:'syrinx',pitch:hzToV(90),sweep:.25,rasp:.1,breath:.1,size:1.5,throat:2.5,mouth:.5,dur:2.2,wet:.3,crest:.8,crestLen:2,sub:.2,subF:30,cave:.4},
- 'Shriek':{nose:0,nasLen:0.5,coil:0,dual:0.3,src:'syrinx',pitch:hzToV(230),sweep:.6,rasp:.5,breath:.35,size:.6,throat:1.5,mouth:.9,dur:1.4,wet:.25,crest:0,crestLen:1,sub:0,subF:40,cave:.3},
+ 'Roar':{inhale:.5,inhaleLen:.55,curves:{jaw:[.35,.95,.45,.9,.75,.4],thr:[.5,.55,.45,.55,.5,.45],pit:[.45,.55,.5,.55,.5,.4]},nose:0.15,nasLen:1.2,coil:0.2,dual:0.4,src:'folds',pitch:hzToV(55),sweep:.5,rasp:.6,breath:.3,size:3.5,throat:4,mouth:.8,dur:2.6,wet:.4,crest:0,crestLen:1.5,sub:.4,subF:28,cave:.35},
+ 'Growl':{flutter:.3,flutRate:30,pouch:0.25,pouchSize:0.45,curves:{jaw:[.5,.55,.6,.55,.6,.5],thr:[.6,.5,.4,.35,.4,.5],pit:[.5,.5,.48,.5,.47,.45]},nose:0.3,nasLen:1,coil:0.2,dual:0.75,src:'folds',pitch:hzToV(32),sweep:.1,rasp:.9,breath:.2,size:2.6,throat:3,mouth:.3,dur:3,wet:.5,crest:0,crestLen:1.5,sub:.5,subF:30,cave:.2},
+ 'Boom':{chest:.6,chestF:35,pouch:0.8,pouchSize:0.6,nose:0.4,nasLen:1.6,coil:0.3,dual:0.3,src:'boom',pitch:hzToV(30),sweep:.15,rasp:.1,breath:.05,size:4,throat:6,mouth:0,dur:3.5,wet:.6,crest:0,crestLen:1.5,sub:.8,subF:25,cave:.45},
+ 'Crest honk':{side:.25,sideSt:7,nose:0.2,nasLen:1.2,coil:0.2,dual:0.2,src:'syrinx',pitch:hzToV(90),sweep:.25,rasp:.1,breath:.1,size:1.5,throat:2.5,mouth:.5,dur:2.2,wet:.3,crest:.8,crestLen:2,sub:.2,subF:30,cave:.4},
+ 'Shriek':{side:.45,sideSt:3,nose:0,nasLen:0.5,coil:0,dual:0.3,src:'syrinx',pitch:hzToV(230),sweep:.6,rasp:.5,breath:.35,size:.6,throat:1.5,mouth:.9,dur:1.4,wet:.25,crest:0,crestLen:1,sub:0,subF:40,cave:.3},
  'Hiss':{turb:1,nose:0,nasLen:1,coil:0,dual:0,src:'breath',pitch:hzToV(60),sweep:0,rasp:0,breath:1,size:2,throat:3,mouth:.9,dur:1.6,wet:.3,crest:0,crestLen:1,sub:0,subF:30,cave:.2},
- 'Snort':{curves:{jaw:[.6,.6,.6,.6,.6,.6],thr:[.4,.6,.5,.5,.5,.5],pit:[.6,.5,.45,.4,.4,.4]},nose:1,nasLen:1.2,coil:.3,dual:.3,src:'folds',pitch:hzToV(70),sweep:.2,rasp:.7,breath:.8,size:2,throat:3,mouth:0,dur:1,wet:.3,crest:0,crestLen:1,sub:.3,subF:35,cave:.25},
- 'Ankylosaur hum':{pouch:0.35,pouchSize:0.5,nose:.9,nasLen:2.6,coil:.9,dual:.2,src:'boom',pitch:hzToV(38),sweep:.1,rasp:.15,breath:.1,size:2.5,throat:4,mouth:0,dur:3,wet:.45,crest:0,crestLen:1,sub:.5,subF:30,cave:.35},
- 'Alduin':{pouch:0.4,pouchSize:0.7,curves:{jaw:[.3,.7,1,.9,.8,.5],thr:[.45,.55,.65,.6,.55,.45],pit:[.42,.52,.58,.55,.5,.38]},nose:0.3,nasLen:2,coil:0.3,dual:0.5,src:'folds',pitch:hzToV(24),sweep:.35,rasp:.75,breath:.25,size:5,throat:7,mouth:.6,dur:4,wet:.45,crest:.25,crestLen:2.6,sub:.9,subF:22,cave:.6}
+ 'Snort':{flutter:.7,flutRate:22,inhale:.4,inhaleLen:.35,curves:{jaw:[.6,.6,.6,.6,.6,.6],thr:[.4,.6,.5,.5,.5,.5],pit:[.6,.5,.45,.4,.4,.4]},nose:1,nasLen:1.2,coil:.3,dual:.3,src:'folds',pitch:hzToV(70),sweep:.2,rasp:.7,breath:.8,size:2,throat:3,mouth:0,dur:1,wet:.3,crest:0,crestLen:1,sub:.3,subF:35,cave:.25},
+ 'Ankylosaur hum':{chest:.4,chestF:40,pouch:0.35,pouchSize:0.5,nose:.9,nasLen:2.6,coil:.9,dual:.2,src:'boom',pitch:hzToV(38),sweep:.1,rasp:.15,breath:.1,size:2.5,throat:4,mouth:0,dur:3,wet:.45,crest:0,crestLen:1,sub:.5,subF:30,cave:.35},
+ 'Alduin':{trach:4,inhale:.7,inhaleLen:.9,chest:.5,chestF:32,pouch:0.4,pouchSize:0.7,curves:{jaw:[.3,.7,1,.9,.8,.5],thr:[.45,.55,.65,.6,.55,.45],pit:[.42,.52,.58,.55,.5,.38]},nose:0.3,nasLen:2,coil:0.3,dual:0.5,src:'folds',pitch:hzToV(24),sweep:.35,rasp:.75,breath:.25,size:5,throat:7,mouth:.6,dur:4,wet:.45,crest:.25,crestLen:2.6,sub:.9,subF:22,cave:.6}
 };
-let cur={couple:.5,turb:.4,pouch:0,pouchSize:.5,dist:0,...P['Roar'],through:0,blend:0,sRate:1};cur.curves=JSON.parse(JSON.stringify(P['Roar'].curves||FLAT));
+let cur={couple:.5,turb:.4,pouch:0,pouchSize:.5,dist:0,trach:0,side:0,sideSt:7,chest:0,chestF:45,inhale:0,inhaleLen:.6,flutter:0,flutRate:25,...P['Roar'],through:0,blend:0,sRate:1};cur.curves=JSON.parse(JSON.stringify({...FLAT,...(P['Roar'].curves||{})}));
 let _x, curName='Roar', smp=null, smpName='';
 
 const $=id=>document.getElementById(id);
@@ -245,14 +255,15 @@ function makeFolds(asym,A0=-0.01,ZA=0.1,ZB=0.6){
     return U;
   }};
 }
-const FOLD_F0=168;let TG=1.5;
+const FOLD_F0=168;let TG=1.5,IG=0.1;
 let meta={mw:null,lvl:null,img:null,p:null};
-function areaAt(p,x,m,tw=1){const th=p.throat*tw;return x<0.06?0.35:x<0.55?th:x<0.88?2.5+th*0.3:0.05+m*5}
-const FLAT={jaw:[.6,.6,.6,.6,.6,.6],thr:[.5,.5,.5,.5,.5,.5],pit:[.5,.5,.5,.5,.5,.5]};
+function areaAt(p,x,m,tw=1,tg=0.5){const th=p.throat*tw;let a=x<0.06?0.35:x<0.55?th:x<0.88?2.5+th*0.3:0.05+m*5;
+  if(x>=0.55&&x<0.88&&Math.abs(tg-0.5)>0.01){const pos=tg<0.5?0.62:0.82,dep=Math.abs(tg-0.5)*2*0.85;a*=1-dep*Math.exp(-(((x-pos)/0.06)**2))}
+  return a}
 function curveAt(a,u){const n=a.length-1,x=Math.max(0,Math.min(1,u))*n,i=Math.min(n-1,Math.floor(x)),t=x-i;
   const p0=a[Math.max(0,i-1)],p1=a[i],p2=a[i+1],p3=a[Math.min(n,i+2)];
   return Math.max(0,Math.min(1,0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t)))}
-function curvesOf(p){return p.curves||FLAT}
+function curvesOf(p){return {...FLAT,...(p.curves||{})}}
 function pulse(type,x){
   if(type==='boom')return 0.5*(1-Math.cos(2*Math.PI*x));
   const tp=0.5,tn=0.22; // softer, longer closing phase
@@ -263,7 +274,8 @@ function render(p,smp){
   const useS=smp&&(p.through>0||p.blend>0), rate=p.sRate;
   const sDur=useS?smp.length/rate/FS:0;
   const body=Math.max(p.dur,sDur);
-  const len=Math.floor(FS*(body+0.5)), voicedLen=Math.floor(FS*p.dur);
+  const preN=p.inhale>0.005?Math.round(p.inhaleLen*FS):0,pre=preN/FS;
+  const len=preN+Math.floor(FS*(body+0.5)), voicedLen=preN+Math.floor(FS*p.dur);
   const oBuf=new Float32Array(len), cBuf=new Float32Array(len), mw=new Float32Array(len), env=new Float32Array(len), fr=new Float32Array(len);
   let R=new Float64Array(N),L=new Float64Array(N),Rn=new Float64Array(N),Ln=new Float64Array(N);
   const A=new Float64Array(N), K=new Float64Array(N-1);
@@ -273,12 +285,12 @@ function render(p,smp){
   const aW=1-Math.exp(-2*Math.PI*fcW/FS);
   const f0=pitchHz(p.pitch);
   let lipR=0;
-  let tw=1,ci=-1,turbG=0;
+  let tw=1,tg=0.5,ci=-1,turbG=0;
   const i10=Math.max(1,Math.round(0.1*N));
   function areas(m){
     let am=1e9;
     for(let i=0;i<N;i++){const x=i/(N-1);
-      A[i]=areaAt(p,x,m,tw);if(i>=i10&&A[i]<am){am=A[i];ci=i}}
+      A[i]=areaAt(p,x,m,tw,tg);if(i>=i10&&A[i]<am){am=A[i];ci=i}}
     turbG=p.turb*Math.pow(Math.max(0,1-am/2),1.2)*Math.sqrt(2/Math.max(0.05,am))*TG;
     for(let i=0;i<N-1;i++)K[i]=(A[i]-A[i+1])/(A[i]+A[i+1]);
     lipR=Math.max(-0.9,Math.min(0.92,0.92-1.8*m));
@@ -296,6 +308,10 @@ function render(p,smp){
   const cN1=1-Math.exp(-2*Math.PI*2000/FS),cN2=1-Math.exp(-2*Math.PI*140/FS),cDr=0.0004*44100/FS;
   const asy=Math.min(0.6,0.5*p.dual+0.15*p.rasp), FD=p.src==='folds'?makeFolds(asy):null, fComp=1-0.55*asy;
   let psN=0,jawF=1,pitF=1;
+  // coiled windpipe: a uniform tube between source and throat, so two delay lines are enough
+  const Nt=p.trach>0.05?Math.max(2,Math.round(p.trach/(C/FS))):0,TU=new Float64Array(Math.max(1,Nt)),TD=new Float64Array(Math.max(1,Nt)),AT=1.0,gT=Math.pow(fade,1.6*Nt);let tk=0,pBot=0;
+  // chest: a low resonator under the source; lip flutter phase
+  const chBuf=new Float32Array(len),cg=Math.tan(Math.PI*p.chestF/FS),ck=1/2.5,ca1=1/(1+cg*(cg+ck)),ca2=cg*ca1,ca3=cg*ca2;let cc1=0,cc2=0,fph=0;
   // inflatable pouch: a resonator tapped off the throat, radiating through skin
   const jp=Math.max(1,Math.round(0.3*N)),pBuf=new Float32Array(len),pInf=new Float32Array(Math.ceil(len/512));
   let inf=0,ic1=0,ic2=0,pg=0,pa1=0,pa2=0,pa3=0;const pRate=1-Math.exp(-1/(0.45*FS)),pf0=400*(1-0.85*p.pouchSize),pk=1/7;
@@ -307,17 +323,20 @@ function render(p,smp){
   const w1=Math.random()*6, w2=Math.random()*6;
   const br=p.src==='breath'?1:p.breath;
   for(let n=0;n<len;n++){
-    const t=n/FS, u=Math.min(t/p.dur,1);
-    let e=0;
-    if(n<voicedLen){e=t<att?Math.pow(t/att,1.5):t>p.dur-rel?Math.pow(Math.max(0,(p.dur-t)/rel),1.3):1}
+    const t=n/FS, tc=t-pre, u=Math.max(0,Math.min(tc/p.dur,1));
+    let e=0,ei=0;
+    if(tc>=0&&n<voicedLen){e=tc<att?Math.pow(tc/att,1.5):tc>p.dur-rel?Math.pow(Math.max(0,(p.dur-tc)/rel),1.3):1}
+    else if(preN&&t<pre-0.06){ei=Math.pow(t/(pre-0.06),1.8)*Math.min(1,(pre-0.06-t)/0.015)*p.inhale}
     env[n]=e;
     // real recording, read at the chosen speed
     let sv=0;
-    if(useS){const pos=n*rate,i=pos|0;if(i+1<smp.length)sv=smp[i]+(smp[i+1]-smp[i])*(pos-i);se+=0.002*(Math.abs(sv)-se)}
-    const drive=p.through>0?Math.max(e,Math.min(1,se*5)):e;
-    if((n&63)===0){const cv=curvesOf(p);jawF=curveAt(cv.jaw,u)/0.6;tw=Math.pow(2,(curveAt(cv.thr,u)-0.5)*2);pitF=Math.pow(2,(curveAt(cv.pit,u)-0.5)*2)}
+    if(useS&&n>=preN){const pos=(n-preN)*rate,i=pos|0;if(i+1<smp.length)sv=smp[i]+(smp[i+1]-smp[i])*(pos-i);se+=0.002*(Math.abs(sv)-se)}
+    const drive=Math.max(p.through>0?Math.max(e,Math.min(1,se*5)):e,ei*0.35);
+    if((n&63)===0){const cv=curvesOf(p);jawF=curveAt(cv.jaw,u)/0.6;tw=Math.pow(2,(curveAt(cv.thr,u)-0.5)*2);pitF=Math.pow(2,(curveAt(cv.pit,u)-0.5)*2);tg=curveAt(cv.ton,u)}
     const m=Math.min(1,p.mouth*Math.sqrt(drive)*jawF);
-    if((n&63)===0)areas(m);
+    fph+=p.flutRate*(1+0.1*Math.sin(2*Math.PI*0.9*t+w1))/FS;if(fph>=1)fph-=1;
+    const fl=p.flutter>0?Math.sin(2*Math.PI*fph):0;
+    if((n&63)===0)areas(Math.min(1,m+p.flutter*0.35*Math.max(0,fl)*Math.sqrt(drive)));
     mw[n]=m;
     // slow random pitch drift, like a real animal
     if((n&511)===0)dT=(Math.random()*2-1)*0.035*(0.4+p.rasp);
@@ -334,10 +353,10 @@ function render(p,smp){
     let g=0;
     if(FD){psN+=0.002*((Math.random()*2-1)-psN);
       const Ps=0.008*e*(1+p.rasp*6*psN);
-      const Pin=Math.max(-0.6*Ps,Math.min(0.6*Ps,p.couple*0.004*(R[0]+L[0])));
+      const Pin=Math.max(-0.6*Ps,Math.min(0.6*Ps,p.couple*0.004*(Nt?pBot:R[0]+L[0])));
       g=FD.step(1000/FS*f/(FOLD_F0*fComp),Ps,Pin)*1.6}
-    else if(p.src==='syrinx'){ph2+=f*1.5/FS;if(ph2>=1)ph2-=1;
-      g=0.5+0.4*Math.sin(2*Math.PI*ph)+0.12*Math.sin(4*Math.PI*ph)+0.25*p.dual*Math.sin(2*Math.PI*ph2)}
+    else if(p.src==='syrinx'){ph2+=f*Math.pow(2,p.sideSt/12)*(1+0.004*Math.sin(2*Math.PI*0.37*t+w2))/FS;if(ph2>=1)ph2-=1;
+      g=(0.5+0.4*Math.sin(2*Math.PI*ph)+0.12*Math.sin(4*Math.PI*ph)+p.side*(0.4*Math.sin(2*Math.PI*ph2)+0.1*Math.sin(4*Math.PI*ph2)))/(1+0.5*p.side)}
     else if(p.src!=='breath'){g=(pulse(p.src,ph)*camp+0.8*p.dual*pulse(p.src,phB))/(1+0.8*p.dual)}
     // round off the pulse edges so it buzzes less
     sLP+=Math.min(1,2*Math.PI*(f*5+300)/FS)*(g-sLP);
@@ -346,8 +365,13 @@ function render(p,smp){
     const asp=nb*br*(p.src==='breath'?1:0.2+0.8*sLP);
     let src=FD?sLP*(1-0.3*br)+asp*e:((p.src==='breath'?0:sLP)*(1-0.3*br)+asp)*e;
     if(useS&&p.through>0)src+=sv*p.through*0.9;
-    gLP+=aW*(L[0]-gLP);lLP+=aW*(R[N-1]-lLP);
-    Rn[0]=(src*0.5+0.75*gLP)*fade;
+    if(ei>0)src+=nb*ei*IG;
+    {const v3=src-cc2,v1=ca1*cc1+ca2*v3,v2=cc2+ca2*cc1+ca3*v3;cc1=2*v1-cc1;cc2=2*v2-cc2;chBuf[n]=v1}
+    lLP+=aW*(R[N-1]-lLP);
+    if(Nt){const upTop=TU[tk],dnBot=TD[tk];gLP+=aW*(dnBot-gLP);
+      const kT=(AT-A[0])/(AT+A[0]),w0=kT*(upTop+L[0]),upIn=src*0.5+0.75*gLP;
+      Rn[0]=(upTop-w0)*fade;TU[tk]=upIn*gT;TD[tk]=(L[0]+w0)*gT;tk=(tk+1)%Nt;pBot=upIn+dnBot}
+    else{gLP+=aW*(L[0]-gLP);Rn[0]=(src*0.5+0.75*gLP)*fade}
     Ln[N-1]=lipR*lLP;
     for(let i=0;i<N-1;i++){if(hasNose&&i===jv-1)continue;const k=K[i]*(R[i]+L[i+1]);Rn[i+1]=(R[i]-k)*fade;Ln[i]=(L[i+1]+k)*fade}
     if(hasNose){const i=jv-1,Al=A[i],Ar=A[i+1],An=NA[0],S=Al+Ar+An,inL=R[i],inR=L[i+1],inN=NL[0];
@@ -357,22 +381,23 @@ function render(p,smp){
       nLP+=aW*(NR[Nn-1]-nLP);NLn[Nn-1]=-0.85*nLP;
       const no=NR[Nn-1]*0.15;nBuf[n]=no-prevN;prevN=no;
       let q=NR;NR=NRn;NRn=q;q=NL;NL=NLn;NLn=q}
-    if(turbG>0&&ci>0){const tn=(w-n1)*0.7+(n1-n2)*0.6;Rn[ci]+=tn*turbG*e*(0.35+0.65*sLP)}
+    if(turbG>0&&ci>0){const tn=(w-n1)*0.7+(n1-n2)*0.6;Rn[ci]+=tn*turbG*(e*(0.35+0.65*sLP)+ei*0.25)}
     if(p.pouch>0){inf+=pRate*(e-inf);
       if((n&63)===0){const fp=pf0*(1.5-0.7*inf);pg=Math.tan(Math.PI*Math.min(0.45*FS,fp)/FS);pa1=1/(1+pg*(pg+pk));pa2=pg*pa1;pa3=pg*pa2;pInf[n>>9]=inf}
       const v0=R[jp]+L[jp],v3=v0-ic2,v1=pa1*ic1+pa2*v3,v2=ic2+pa2*ic1+pa3*v3;ic1=2*v1-ic1;ic2=2*v2-ic2;pBuf[n]=v1*(0.25+0.75*inf)}
     const lip=R[N-1]*(1+lipR);
     oBuf[n]=lip-prevLip;prevLip=lip;
-    tl+=aT*((R[N-1]+L[N-1])-tl);cBuf[n]=tl;
+    tl+=aT*((R[N-1]+L[N-1])-tl);cBuf[n]=tl*(1+p.flutter*0.9*Math.sqrt(drive)*fl);
     let s=R;R=Rn;Rn=s;s=L;L=Ln;Ln=s;
   }
-  {const d=new Float32Array(Math.ceil(len/512)),q=new Float32Array(d.length),cv=curvesOf(p);for(let i=0;i<d.length;i++){d[i]=mw[i*512];q[i]=Math.pow(2,(curveAt(cv.thr,Math.min(1,i*512/FS/p.dur))-0.5)*2)}meta.mw=d;meta.tw=q;meta.p={...p}}
+  {const d=new Float32Array(Math.ceil(len/512)),q=new Float32Array(d.length),cv=curvesOf(p);const tq=new Float32Array(d.length);for(let i=0;i<d.length;i++){const uu=Math.max(0,Math.min(1,(i*512/FS-pre)/p.dur));d[i]=mw[i*512];q[i]=Math.pow(2,(curveAt(cv.thr,uu)-0.5)*2);tq[i]=curveAt(cv.ton,uu)}meta.mw=d;meta.tw=q;meta.tg=tq;meta.p={...p}}
   dcb(oBuf);dcb(cBuf);
   const ro=rms(oBuf)||1, rc=rms(cBuf)||1;
   const y=new Float32Array(len);
   for(let n=0;n<len;n++){const w=Math.min(1,mw[n]*1.4);y[n]=w*oBuf[n]/ro+(1-w)*cBuf[n]/rc}
   if(p.pouch>0){dcb(pBuf);const rp=rms(pBuf)||1,g=1.1*p.pouch;for(let n=0;n<len;n++)y[n]+=g*pBuf[n]/rp}
   meta.pi=p.pouch>0?pInf:null;
+  if(p.chest>0){dcb(chBuf);const rch=rms(chBuf)||1,g=1.0*p.chest;for(let n=0;n<len;n++)y[n]+=g*chBuf[n]/rch}
   if(hasNose){dcb(nBuf);const rn=rms(nBuf)||1,g=0.9*Math.sqrt(p.nose);for(let n=0;n<len;n++)y[n]+=g*nBuf[n]/rn}
   if(p.crest>0){const D=Math.max(2,Math.round(2*p.crestLen/C*FS)),b=new Float32Array(D),cc=1-Math.exp(-2*Math.PI*3300/FS);let i=0,lp=0;
     for(let n=0;n<len;n++){const d=b[i];lp+=cc*(d-lp);const v=y[n]+0.86*lp;b[i]=v;i=(i+1)%D;y[n]=y[n]*(1-p.crest*0.7)+v*p.crest*0.45}}
@@ -460,10 +485,14 @@ function drawThroat(t){
   const ink=col(document.body,'color'),mute=col($('status'),'color'),em=col($('roar'),'backgroundColor');
   x.clearRect(0,0,W,H);
   const L=60*d,Rt=W-40*d,cy=H*0.42,maxR=H*0.19,wall=7*d,P=140,pts=[];
-  const twv=live&&meta.tw?(meta.tw[Math.min(i,meta.tw.length-1)]||1):1;
-  for(let k=0;k<=P;k++){const u=k/P;pts.push([L+(Rt-L)*u,Math.max(1.5*d,Math.sqrt(areaAt(p,u,m,twv)/16)*maxR)])}
+  const twv=live&&meta.tw?(meta.tw[Math.min(i,meta.tw.length-1)]||1):1,tgv=live&&meta.tg?(meta.tg[Math.min(i,meta.tg.length-1)]??0.5):0.5;
+  for(let k=0;k<=P;k++){const u=k/P;pts.push([L+(Rt-L)*u,Math.max(1.5*d,Math.sqrt(areaAt(p,u,m,twv,tgv)/16)*maxR)])}
   const shape=(off)=>{x.beginPath();pts.forEach(([px,r],k)=>k?x.lineTo(px,cy-r-off):x.moveTo(px,cy-r-off));
     for(let k=pts.length-1;k>=0;k--){const [px,r]=pts[k];x.lineTo(px,cy+r+off)}x.closePath()};
+  if(p.chest>0){const ccx=L+(Rt-L)*0.12,ccy=cy+maxR*0.55,rx=(Rt-L)*0.2,ry=maxR*1.25;
+    x.globalAlpha=0.18+0.25*p.chest;x.fillStyle='#8a4a3a';x.beginPath();x.ellipse(ccx,ccy,rx,ry,0,0,7);x.fill();
+    if(lv>0.01){x.globalAlpha=Math.min(0.5,lv*0.45*p.chest);x.fillStyle=em;x.beginPath();x.ellipse(ccx,ccy,rx*0.85,ry*0.85,0,0,7);x.fill()}
+    x.globalAlpha=1;x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;x.fillText('chest',ccx-rx+4*d,ccy+ry*0.55)}
   if(p.crest>0){const a=L+(Rt-L)*0.6,b=L+(Rt-L)*0.92,top=cy-maxR-H*0.22;
     x.lineCap='round';x.strokeStyle='#8a4a3a';x.globalAlpha=0.35+0.65*p.crest;x.lineWidth=(6+6*p.crest)*d;
     x.beginPath();x.moveTo(a,cy-pts[84][1]);x.bezierCurveTo(a,top,b,top,b,cy-pts[130][1]);x.stroke();
@@ -475,6 +504,12 @@ function drawThroat(t){
     x.strokeStyle='#2a1210';x.lineWidth=th;path();x.stroke();
     if(lv>0.01){x.globalAlpha=Math.min(1,lv*0.9*Math.sqrt(p.nose));x.strokeStyle=em;path();x.stroke();x.globalAlpha=1}
     x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;x.fillText('nose',Rt+6*d,ny+4*d)}
+  if(p.trach>0.05){const loops=Math.min(7,Math.max(1,Math.round(p.trach))),r0=6*d,y0=cy-maxR-wall-10*d,x0=L+4*d,span=(Rt-L)*0.3;
+    const path=()=>{x.beginPath();x.moveTo(L,cy-pts[0][1]);x.lineTo(x0,y0);
+      for(let k=0;k<=loops*24;k++){const a=k/24*2*Math.PI,px=x0+span*k/(loops*24)+Math.sin(a)*r0,py=y0-r0+Math.cos(a)*r0;x.lineTo(px,py)}};
+    x.lineCap='round';x.lineJoin='round';x.strokeStyle='#8a4a3a';x.lineWidth=8*d;path();x.stroke();x.strokeStyle='#2a1210';x.lineWidth=4*d;path();x.stroke();
+    if(lv>0.01){x.globalAlpha=Math.min(1,lv*0.9);x.strokeStyle=em;path();x.stroke();x.globalAlpha=1}
+    x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;x.fillText('windpipe',x0+span+8*d,y0-r0+4*d)}
   if(p.pouch>0){const pin=live&&meta.pi?(meta.pi[Math.min(i,meta.pi.length-1)]||0):0.35;
     const px=L+(Rt-L)*0.3,avail=(H-40*d)-(cy+pts[42][1]+wall),rr=Math.min(avail/1.8,(10+(18+30*p.pouchSize)*pin)*d*Math.sqrt(p.pouch)),py=cy+pts[42][1]+wall+rr*0.75;
     x.fillStyle='#8a4a3a';x.beginPath();x.ellipse(px,py,rr*1.5,rr,0,0,7);x.fill();
@@ -490,7 +525,7 @@ function drawThroat(t){
   x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;
   x.fillText('vocal folds',6*d,H-26*d);x.fillText('mouth',Rt-36*d,H-26*d);
   x.fillText('throat',L+(Rt-L)*0.5,H-26*d);
-  x.fillStyle=ink;x.font=`600 ${13*d}px Inter,sans-serif`;x.fillText(p.size.toFixed(2)+' m airway'+(m<0.05?' · mouth shut':''),6*d,20*d);x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;{const ry=H-10*d,x0=L,x1=Rt,sx=x0+(x1-x0)*p.size/5;
+  x.fillStyle=ink;x.font=`600 ${13*d}px Inter,sans-serif`;x.fillText(p.size.toFixed(2)+' m airway'+(p.trach>0.05?' + '+p.trach.toFixed(1)+' m windpipe':'')+(m<0.05?' · mouth shut':''),6*d,20*d);x.fillStyle=mute;x.font=`${12*d}px Inter,sans-serif`;{const ry=H-10*d,x0=L,x1=Rt,sx=x0+(x1-x0)*p.size/5;
     x.strokeStyle=mute;x.lineWidth=1*d;x.beginPath();x.moveTo(x0,ry);x.lineTo(x1,ry);x.stroke();
     x.strokeStyle=em;x.lineWidth=4*d;x.beginPath();x.moveTo(x0,ry);x.lineTo(sx,ry);x.stroke();
     x.fillStyle=mute;for(let k=0;k<=5;k++){const tx=x0+(x1-x0)*k/5;x.fillRect(tx,ry-4*d,1*d,8*d)}
@@ -577,7 +612,7 @@ $('roar').addEventListener('click',go);
 $('play').addEventListener('click',()=>{if(!last){go();return}if(node)stopPlay();else play()});
 $('loop').setAttribute('aria-pressed',looping);
 $('loop').addEventListener('click',()=>{looping=!looping;$('loop').setAttribute('aria-pressed',looping);try{localStorage.setItem('dt-loop',looping?'1':'0')}catch(e){}if(node)node.loop=looping});
-$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curName=b.dataset.p;cur={couple:.5,turb:.4,pouch:0,pouchSize:.5,dist:0,...P[curName],through:cur.through,blend:cur.blend,sRate:cur.sRate};cur.curves=JSON.parse(JSON.stringify(P[curName].curves||FLAT));drawCurve();sync();go()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curName=b.dataset.p;cur={couple:.5,turb:.4,pouch:0,pouchSize:.5,dist:0,trach:0,side:0,sideSt:7,chest:0,chestF:45,inhale:0,inhaleLen:.6,flutter:0,flutRate:25,...P[curName],through:cur.through,blend:cur.blend,sRate:cur.sRate};cur.curves=JSON.parse(JSON.stringify({...FLAT,...(P[curName].curves||{})}));drawCurve();sync();go()});
 $('src').addEventListener('change',e=>{cur.src=e.target.value;curName='Custom';sync();go()});
 for(const [k,,,mn,mx,,f] of S){const el=$('s-'+k);
   el.addEventListener('input',()=>{cur[k]=+el.value;$('o-'+k).textContent=f(cur[k]);if(playT<0)drawThroat(-1)});
@@ -591,7 +626,7 @@ $('mutate').addEventListener('click',()=>{
 $('rand').addEventListener('click',()=>{
   for(const [k,,,mn,mx] of S)if(!SMP.includes(k))cur[k]=mn+Math.random()*(mx-mn);
   cur.size=1+Math.random()*4;cur.pitch=hzToV(18+Math.random()*120);cur.src=['larynx','larynx','boom','syrinx'][Math.floor(Math.random()*4)];
-  cur.curves={jaw:FLAT.jaw.map(()=>0.3+Math.random()*0.7),thr:FLAT.thr.map(()=>0.3+Math.random()*0.4),pit:FLAT.pit.map(()=>0.35+Math.random()*0.3)};
+  cur.curves={jaw:FLAT.jaw.map(()=>0.3+Math.random()*0.7),thr:FLAT.thr.map(()=>0.3+Math.random()*0.4),pit:FLAT.pit.map(()=>0.35+Math.random()*0.3),ton:FLAT.ton.map(()=>0.3+Math.random()*0.4)};
   curName='Random';sync();drawCurve();go();
 });
 $('file').addEventListener('change',async e=>{
@@ -616,7 +651,7 @@ $('file').addEventListener('change',async e=>{
 /* ---------- movement curve editor ---------- */
 let lane='jaw',dragI=-1;
 const cc=$('curve');
-const LANE={jaw:['Jaw: how far the mouth opens (top = wide)',v=>Math.round(v/0.6*100)+'%'],thr:['Throat width (top = 2× wider, bottom = half)',v=>Math.pow(2,(v-0.5)*2).toFixed(2)+'×'],pit:['Pitch (top = up an octave, bottom = down an octave)',v=>{const st=(v-0.5)*24;return (st>=0?'+':'')+st.toFixed(1)+' st'}]};
+const LANE={jaw:['Jaw: how far the mouth opens (top = wide)',v=>Math.round(v/0.6*100)+'%'],thr:['Throat width (top = 2× wider, bottom = half)',v=>Math.pow(2,(v-0.5)*2).toFixed(2)+'×'],ton:['Tongue (top = front, an “ee” shape; middle = open “ah”; bottom = back, an “oo” shape)',v=>v>0.52?'front':v<0.48?'back':'open'],pit:['Pitch (top = up an octave, bottom = down an octave)',v=>{const st=(v-0.5)*24;return (st>=0?'+':'')+st.toFixed(1)+' st'}]};
 function drawCurve(){
   const d=fit(cc),x=cc.getContext('2d'),W=cc.width,H=cc.height,a=cur.curves[lane],pad=14*d;
   const em=col($('roar'),'backgroundColor'),mute=col($('status'),'color'),ink=col(document.body,'color');
@@ -699,7 +734,7 @@ async function distance(y,dist){
 }
 async function kitExtras(y,q){return [['',y],['_far',await distance(y,0.75)]]}
 /* ---------- dragon kit ---------- */
-function copyP(p){const q={...p};q.curves=JSON.parse(JSON.stringify(p.curves||FLAT));return q}
+function copyP(p){const q={...p};q.curves=JSON.parse(JSON.stringify({...FLAT,...(p.curves||{})}));return q}
 function varied(p,amt){const q=copyP(p);
   for(const [k,,,mn,mx] of S){if(SMP.includes(k))continue;q[k]=Math.min(mx,Math.max(mn,q[k]+(Math.random()*2-1)*(mx-mn)*amt))}
   for(const k in q.curves)q.curves[k]=q.curves[k].map(v=>Math.max(0,Math.min(1,v+(Math.random()*2-1)*amt*0.8)));return q}
@@ -772,7 +807,7 @@ $('pimport').addEventListener('change',async e=>{const f=e.target.files[0];if(!f
     let n=0;for(const v of list){if(!v||!v.settings||typeof v.settings!=='object')continue;const name=String(v.name||'Imported').slice(0,40);
       const clean={};for(const [k,,,mn,mx] of S){const x=+v.settings[k];clean[k]=Number.isFinite(x)?Math.min(mx,Math.max(mn,x)):cur[k]}
       clean.src=['folds','larynx','syrinx','boom','breath'].includes(v.settings.src)?v.settings.src:'folds';
-      clean.curves=FLAT;try{const c=v.settings.curves;if(c&&['jaw','thr','pit'].every(k=>Array.isArray(c[k])&&c[k].length===6))clean.curves={jaw:c.jaw.map(Number),thr:c.thr.map(Number),pit:c.pit.map(Number)}}catch(err){}
+      clean.curves=FLAT;try{const c=v.settings.curves;if(c&&['jaw','thr','pit'].every(k=>Array.isArray(c[k])&&c[k].length===6))clean.curves={jaw:c.jaw.map(Number),thr:c.thr.map(Number),pit:c.pit.map(Number),ton:Array.isArray(c.ton)&&c.ton.length===6?c.ton.map(Number):FLAT.ton.slice()}}catch(err){}
       const rec={name,settings:copyP(clean),saved:Date.now()};const i=voices.findIndex(x=>x.name===name);if(i>=0)voices[i]=rec;else voices.push(rec);n++}
     storeVoices();renderVoices();$('pnote').textContent=n?`Imported ${n} voice${n>1?'s':''}.`:'No voices found in that file.';
   }catch(err){$('pnote').textContent='Could not read that file.'}
