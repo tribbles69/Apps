@@ -1,0 +1,34 @@
+{
+ "source": "Ironlog summary.md",
+ "updated": "2026-11-30T16:10Z",
+ "sets": [
+  {
+   "date": "2026-11-20",
+   "lift": "hipthrust",
+   "w": 235.0,
+   "reps": 3,
+   "rir": 2.0
+  },
+  {
+   "date": "2026-11-30",
+   "lift": "bench",
+   "w": 82.5,
+   "reps": 5,
+   "rir": 1.0
+  },
+  {
+   "date": "2026-11-30",
+   "lift": "lateral",
+   "w": 7.5,
+   "reps": 15,
+   "rir": 0
+  },
+  {
+   "date": "2026-11-30",
+   "lift": "pushdown",
+   "w": 28.3,
+   "reps": 10,
+   "rir": 0
+  }
+ ]
+}
