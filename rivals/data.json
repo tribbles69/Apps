@@ -1,6 +1,6 @@
 {
  "source": "Ironlog summary.md",
- "updated": "2026-11-30T16:10Z",
+ "updated": "2026-12-01T21:14Z",
  "sets": [
   {
    "date": "2026-11-20",
@@ -28,6 +28,34 @@
    "lift": "pushdown",
    "w": 28.3,
    "reps": 10,
+   "rir": 0
+  },
+  {
+   "date": "2026-12-01",
+   "lift": "hammer",
+   "w": 20.0,
+   "reps": 10,
+   "rir": 0
+  },
+  {
+   "date": "2026-12-01",
+   "lift": "pulldown",
+   "w": 54.5,
+   "reps": 10,
+   "rir": 2.0
+  },
+  {
+   "date": "2026-12-01",
+   "lift": "row",
+   "w": 54.5,
+   "reps": 10,
+   "rir": 0
+  },
+  {
+   "date": "2026-12-01",
+   "lift": "shrug",
+   "w": 90.0,
+   "reps": 8,
    "rir": 0
   }
  ]
