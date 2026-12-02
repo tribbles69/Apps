@@ -1,6 +1,6 @@
 {
  "source": "Ironlog summary.md",
- "updated": "2026-12-01T21:14Z",
+ "updated": "2026-12-02T21:14Z",
  "sets": [
   {
    "date": "2026-11-20",
@@ -57,6 +57,20 @@
    "w": 90.0,
    "reps": 8,
    "rir": 0
+  },
+  {
+   "date": "2026-12-02",
+   "lift": "legcurl",
+   "w": 62.5,
+   "reps": 6,
+   "rir": 0
+  },
+  {
+   "date": "2026-12-02",
+   "lift": "legext",
+   "w": 62.5,
+   "reps": 12,
+   "rir": 3.0
   }
  ]
 }
