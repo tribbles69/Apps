@@ -1,6 +1,6 @@
 {
  "source": "Ironlog summary.md",
- "updated": "2026-12-02T21:14Z",
+ "updated": "2026-12-07T21:13Z",
  "sets": [
   {
    "date": "2026-11-20",
@@ -70,6 +70,20 @@
    "lift": "legext",
    "w": 62.5,
    "reps": 12,
+   "rir": 3.0
+  },
+  {
+   "date": "2026-12-07",
+   "lift": "bench",
+   "w": 75.0,
+   "reps": 3,
+   "rir": 3.0
+  },
+  {
+   "date": "2026-12-07",
+   "lift": "pushdown",
+   "w": 30.0,
+   "reps": 10,
    "rir": 3.0
   }
  ]
