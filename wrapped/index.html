@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Wrapped 2026</title>
+<style>
+/* VOICE: gym-floor banter, Spotify-Wrapped pacing, one idea per slide
+   COLOUR and TYPE: basalt / bone with an ember accent (shared with the Apps hub); heavy system sans, tabular numbers
+   LAYOUT: full-screen story slides, tap right/left or swipe, progress bars along the top */
+:root{--bg:#14110f;--panel:#1f1a17;--ink:#efe6da;--mute:#a3968a;--line:#352d27;--ember:#f26a2a;--emberDeep:#7a2a0c;--bone:#efe6da}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#000;overflow:hidden}
+body{color:var(--ink);font:17px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;user-select:none}
+#stage{position:fixed;inset:0;max-width:480px;margin:0 auto;background:var(--bg);overflow:hidden}
+.bars{position:absolute;top:max(env(safe-area-inset-top),10px);left:10px;right:10px;display:flex;gap:4px;z-index:5}
+.bars i{flex:1;height:3px;border-radius:2px;background:rgba(239,230,218,.25);overflow:hidden}
+.bars i b{display:block;height:100%;width:0;background:var(--bone)}
+.bars i.done b{width:100%}
+.slide{position:absolute;inset:0;padding:calc(max(env(safe-area-inset-top),10px) + 34px) 26px calc(max(env(safe-area-inset-bottom),16px) + 40px);display:flex;flex-direction:column;justify-content:center;opacity:0;visibility:hidden;transition:opacity .35s}
+.slide.on{opacity:1;visibility:visible}
+.slide.on .in{animation:rise .55s both}
+.slide.on .in:nth-child(2){animation-delay:.12s}.slide.on .in:nth-child(3){animation-delay:.24s}.slide.on .in:nth-child(4){animation-delay:.36s}.slide.on .in:nth-child(5){animation-delay:.48s}.slide.on .in:nth-child(6){animation-delay:.6s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.on .in{animation:none}.slide{transition:none}}
+.kick{font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ember);margin:0 0 10px}
+h1{font-size:44px;line-height:1.02;margin:0 0 14px;font-weight:900;letter-spacing:-.01em}
+h2{font-size:30px;line-height:1.08;margin:0 0 14px;font-weight:850}
+.huge{font-size:96px;line-height:.92;font-weight:900;letter-spacing:-.03em;color:var(--ember);margin:0 0 8px}
+.big{font-size:56px;line-height:1;font-weight:900;color:var(--ember)}
+p{margin:0 0 12px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.ember{background:var(--ember);color:#14110f}.ember .kick{color:#14110f;opacity:.75}.ember .huge,.ember .big{color:#14110f}.ember .mute{color:#3b1a0a}
+.deep{background:linear-gradient(160deg,#3a1607,#14110f 70%)}
+ol.rank{list-style:none;padding:0;margin:8px 0 0}
+ol.rank li{display:flex;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+ol.rank li b{font-size:22px;width:28px;color:var(--ember)}
+ol.rank li span{flex:1;font-weight:700;font-size:19px}
+ol.rank li em{font-style:normal;color:var(--mute)}
+.glow{display:grid;gap:8px;margin-top:6px}
+.glow div{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:baseline;padding:8px 12px;background:var(--panel);border-radius:12px}
+.glow span{font-weight:700}.glow s{text-decoration:none;color:var(--mute)}.glow strong{color:var(--ember);font-size:20px}
+.glow i{font-style:normal;color:var(--mute);font-size:13px;grid-column:1/-1;margin-top:-4px}
+.tl{list-style:none;padding:0;margin:4px 0 0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 10px 16px}
+.tl li:before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--ember)}
+.tl small{display:block;color:var(--mute);font-size:13px}
+.tl b{font-size:17px}
+.chart{display:flex;align-items:flex-end;gap:6px;height:170px;margin:12px 0 6px;position:relative}
+.chart div{flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.chart div i{display:block;width:100%;background:var(--ember);border-radius:4px 4px 0 0;min-height:2px}
+.chart div.low i{background:#7a4a33}
+.chart div em{font-style:normal;font-size:12px;color:var(--ink);margin-bottom:3px}
+.months{display:flex;gap:6px}.months span{flex:1;text-align:center;font-size:12px;color:var(--mute)}
+.stats3{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.stats3 div{background:var(--panel);border-radius:14px;padding:12px 14px}
+.stats3 b{display:block;font-size:30px;color:var(--ember);font-weight:900;line-height:1.1}
+.stats3 span{font-size:14px;color:var(--mute)}
+.ember .stats3 div{background:rgba(20,17,15,.12)}.ember .stats3 b{color:#14110f}.ember .stats3 span{color:#3b1a0a}
+.tape{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;margin-top:8px;font-size:18px}
+.tape span{font-weight:700}.tape s{text-decoration:none;color:var(--mute)}.tape strong{color:var(--ember)}
+.excuse{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.excuse span{padding:8px 14px;border-radius:99px;border:1px solid var(--line);font-weight:700}
+.excuse span.hot{border-color:var(--ember);color:var(--ember)}
+.board{list-style:none;padding:0;margin:6px 0 0}
+.board li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.board li b{width:22px}.board li span{flex:1}.board li em{font-style:normal;color:var(--mute)}
+.board li.you{color:var(--ember);font-weight:800}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.nav{position:absolute;top:0;bottom:0;z-index:4;background:none;border:0;padding:0;margin:0;cursor:pointer}
+.nav.prev{left:0;width:30%}.nav.next{right:0;width:70%}
+.nav:focus-visible{outline:3px solid var(--ember);outline-offset:-6px}
+.hint{position:absolute;bottom:max(env(safe-area-inset-bottom),14px);left:0;right:0;text-align:center;font-size:13px;color:var(--mute);z-index:3;pointer-events:none}
+.links{position:relative;z-index:6;display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.links a,.links button{font:700 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:99px;border:1px solid var(--line);color:var(--ink);background:var(--panel);text-decoration:none;cursor:pointer}
+.links a.p{background:var(--ember);border-color:var(--ember);color:#14110f}
+</style>
+</head>
+<body>
+<div id="stage" role="region" aria-roledescription="carousel" aria-label="Training Wrapped 2026">
+<div class="bars" id="bars" aria-hidden="true"></div>
+
+<section class="slide deep" aria-label="Intro">
+ <p class="kick in">@hunchback_hercules</p>
+ <h1 class="in">Your 2026 in iron.</h1>
+ <p class="in mute">Three apps, 2,300 sets and one very stubborn bar. Tap to start.</p>
+ <p class="in small mute">StrengthLog, Liftoff and Ironlog, merged and cleaned. Imported PRs, duplicate sessions and squats where the depth wasn't checked are kept out of the big numbers.</p>
+</section>
+
+<section class="slide ember" aria-label="Days trained">
+ <p class="kick in">This year you showed up</p>
+ <div class="huge in">126</div>
+ <h2 class="in">days at the gym.</h2>
+ <div class="stats3 in">
+  <div><b>1,539</b><span>sets</span></div>
+  <div><b>11,370</b><span>reps (not counting the charity squats)</span></div>
+  <div><b>~85 h</b><span>under the bar</span></div>
+  <div><b>38 min</b><span>average session</span></div>
+ </div>
+</section>
+
+<section class="slide" aria-label="Tonnage">
+ <p class="kick in">Total weight moved</p>
+ <div class="huge in">583 t</div>
+ <p class="in">That's about <b>48 double-decker buses</b>.</p>
+ <p class="in">Or <b>6,340 of you</b> at 92 kg, lifted one at a time.</p>
+ <p class="in mute small">Your biggest single session: 22 July, legs, 22.2 tonnes. The sled leg press did most of the talking.</p>
+</section>
+
+<section class="slide deep" aria-label="Top lifts">
+ <p class="kick in">Your top lifts</p>
+ <h2 class="in">The overhead press was your most played track.</h2>
+ <ol class="rank in">
+  <li><b>1</b><span>Overhead Press</span><em>104 sets</em></li>
+  <li><b>2</b><span>Lateral Raise</span><em>94</em></li>
+  <li><b>3</b><span>Squat</span><em>77</em></li>
+  <li><b>4</b><span>Triceps Pushdown</span><em>67</em></li>
+  <li><b>5</b><span>Calf Raise</span><em>66</em></li>
+ </ol>
+ <p class="in mute small" style="margin-top:12px">And it paid off: 55 kg × 3 with one left in the tank, on 10 December, on a cut.</p>
+</section>
+
+<section class="slide" aria-label="Your year by month">
+ <p class="kick in">Your year, month by month</p>
+ <h2 class="in">Rock solid… apart from spring.</h2>
+ <div class="in">
+  <div class="chart" id="monthChart" role="img" aria-label="Training days per month in 2026: Jan 14, Feb 14, Mar 13, Apr 4, May 1, Jun 9, Jul 15, Aug 12, Sep 14, Oct 10, Nov 14, Dec 6 so far"></div>
+  <div class="months" id="monthLabels"></div>
+ </div>
+ <p class="in" style="margin-top:12px">April and May: <b>5 days between them</b>. The Great Spring Disappearance.</p>
+ <p class="in mute small">Your day of the week is Monday (30 visits). Saturday got you 5 times all year.</p>
+</section>
+
+<section class="slide deep" aria-label="Glow-ups">
+ <p class="kick in">Glow-ups</p>
+ <h2 class="in">First time you logged it, then your best.</h2>
+ <div class="glow in">
+  <div><span>Hip thrust</span><s>50</s>→<strong>235 ×3</strong><i>barbell then Smith · Feb → Nov</i></div>
+  <div><span>Smith calf raise</span><s>40</s>→<strong>225 ×5</strong><i>Dec 2025 → Jul</i></div>
+  <div><span>Shrug</span><s>50</s>→<strong>185 ×3</strong><i>Oct 2025 → Jun</i></div>
+  <div><span>Trap bar (high)</span><s>125 ×4</s>→<strong>205</strong><i>Sep 2025 → Jun</i></div>
+  <div><span>Face pull</span><s>20</s>→<strong>70 ×5</strong><i>Sep 2025 → Aug, on D-handles</i></div>
+  <div><span>Overhead press</span><s>37.5</s>→<strong>60</strong><i>Oct 2025 → Jun, dead stop from pins</i></div>
+ </div>
+</section>
+
+<section class="slide" aria-label="PR moments">
+ <p class="kick in">Your PR moments</p>
+ <ul class="tl in">
+  <li><small>23 Feb</small><b>Bench 100 kg</b>: two plates.</li>
+  <li><small>10 Jun</small><b>Trap bar 205 kg</b>: high handles.</li>
+  <li><small>30 Jun</small><b>Leg press 310 × 5</b></li>
+  <li><small>30 Jul</small><b>Conventional deadlift 160 kg</b>: an RPE 9.5 grind, still counts.</li>
+  <li><small>21 Oct</small><b>Smith squat 155 kg to depth, raw</b>: belt only, no wraps.</li>
+  <li><small>20 Nov</small><b>Hip thrust 235 × 3</b>: the heaviest you've ever loaded.</li>
+ </ul>
+</section>
+
+<section class="slide ember" aria-label="1000 pound club">
+ <p class="kick in">21 October 2026</p>
+ <div class="big in">1,014 lb</div>
+ <h2 class="in">Your adaptive 1,000 lb total.</h2>
+ <div class="stats3 in">
+  <div><b>205</b><span>trap bar, high handles</span></div>
+  <div><b>155</b><span>Smith squat to depth</span></div>
+  <div><b>100</b><span>bench</span></div>
+  <div><b>460 kg</b><span>total</span></div>
+ </div>
+</section>
+
+<section class="slide deep" aria-label="Charity squats">
+ <p class="kick in">Side quest</p>
+ <div class="huge in">499</div>
+ <h2 class="in">squats for charity.</h2>
+ <p class="in mute">13 sets across January and February, including two sets of 100 in a row. Not one of them made it into the strength numbers, but they're the reps people remember.</p>
+</section>
+
+<section class="slide" aria-label="Training personality">
+ <p class="kick in">Your training personality</p>
+ <h2 class="in">You lifted like… <span style="color:#5fb3e8">Knut, the Cable Goblin</span>.</h2>
+ <div class="stats3 in">
+  <div><b>73%</b><span>of your working sets were accessories</span></div>
+  <div><b>15%</b><span>odd compounds: OHP, hip thrust, shrug, landmine</span></div>
+  <div><b>12%</b><span>squat, bench, deadlift and trap bar</span></div>
+  <div><b>1</b><span>cable stack that knows your name</span></div>
+ </div>
+ <p class="in mute small" style="margin-top:12px">Which explains why your accessories flew while the big lifts crawled. Same as Knut.</p>
+</section>
+
+<section class="slide deep" aria-label="Body changes">
+ <p class="kick in">The tape measure</p>
+ <h2 class="in">End of the bulk (Aug) vs 22 November.</h2>
+ <div class="tape in">
+  <span>Waist</span><s>112 cm</s><strong>107 (−5)</strong>
+  <span>Hips</span><s>104</s><strong>99 (−5)</strong>
+  <span>Thighs</span><s>56</s><strong>64 (+8)</strong>
+  <span>Calves</span><s>39 / 38</s><strong>41 / 41</strong>
+  <span>Arms</span><s>35</s><strong>36 (+1)</strong>
+ </div>
+ <p class="in mute small" style="margin-top:12px">Smaller middle, bigger legs. Arms only +1 cm, which you've already clocked.</p>
+</section>
+
+<section class="slide" aria-label="Excuses">
+ <p class="kick in">Missed sessions, ranked by excuse</p>
+ <h2 class="in">Life got a few votes.</h2>
+ <div class="excuse in"><span>Work ×2</span><span>Family</span><span>Illness</span><span>Sore</span><span class="hot">"Moved furniture"</span></div>
+ <p class="in mute" style="margin-top:14px">Ironlog only started counting misses in November. Spring has never been asked to explain itself.</p>
+</section>
+
+<section class="slide deep" aria-label="Rivals">
+ <p class="kick in">Rivals, as of 10 December</p>
+ <h2 class="in">2nd of 7, and only Big Ed is ahead.</h2>
+ <ol class="board in">
+  <li><b>1</b><i class="dot" style="background:#e03a5c"></i><span>Big Ed</span><em>102.8</em></li>
+  <li class="you"><b>2</b><i class="dot" style="background:var(--ember)"></i><span>You</span><em>101.3</em></li>
+  <li><b>3</b><i class="dot" style="background:#5fb3e8"></i><span>Knut</span><em>100.5</em></li>
+  <li><b>4</b><i class="dot" style="background:#b07ee8"></i><span>Brokk</span><em>100.4</em></li>
+  <li><b>5</b><i class="dot" style="background:#a3968a"></i><span>Normal you</span><em>100.4</em></li>
+  <li><b>6</b><i class="dot" style="background:#e0b040"></i><span>Sigurd</span><em>100.3</em></li>
+  <li><b>7</b><i class="dot" style="background:#9a9a9a"></i><span>Steady Stan</span><em>100.1</em></li>
+ </ol>
+ <p class="in mute small" style="margin-top:10px">Strength index: every lift as a % of where you started on 30 Nov. Ed fell on OHP, landmine and lateral raise.</p>
+</section>
+
+<section class="slide ember" aria-label="2027 targets">
+ <p class="kick in">Coming in 2027</p>
+ <h2 class="in">Where your ghost will be next December.</h2>
+ <div class="stats3 in">
+  <div><b>234</b><span>trap bar (now 205)</span></div>
+  <div><b>167</b><span>Smith squat (now 146 est.)</span></div>
+  <div><b>114</b><span>bench (now 100)</span></div>
+  <div><b>68.5</b><span>OHP (now ~62)</span></div>
+ </div>
+ <p class="in" style="margin-top:12px"><b>Beat the ghost and it's a good year.</b> Test week after Christmas is round one.</p>
+</section>
+
+<section class="slide deep" aria-label="Outro">
+ <p class="kick in">That's a wrap</p>
+ <h1 class="in">126 days. 583 tonnes. One hunchback Hercules.</h1>
+ <p class="in mute">See you on the platform in 2027.</p>
+ <div class="links in">
+  <button type="button" id="restart">Watch again</button>
+  <a href="../rivals/">Open Rivals</a>
+ </div>
+</section>
+
+<button class="nav prev" id="prev" aria-label="Previous slide"></button>
+<button class="nav next" id="next" aria-label="Next slide"></button>
+<p class="hint" id="hint">Tap or swipe →</p>
+</div>
+<script>
+const months=[['J',14],['F',14],['M',13],['A',4],['M',1],['J',9],['J',15],['A',12],['S',14],['O',10],['N',14],['D',6]];
+const mc=document.getElementById('monthChart'),ml=document.getElementById('monthLabels');
+months.forEach(([m,v],i)=>{const d=document.createElement('div');if(i===3||i===4)d.className='low';
+ d.innerHTML=`<em>${v}</em><i style="height:${v/15*100}%"></i>`;d.title=`${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]}: ${v} days${i===11?' (so far)':''}`;mc.appendChild(d);
+ const s=document.createElement('span');s.textContent=m;ml.appendChild(s)});
+const slides=[...document.querySelectorAll('.slide')],bars=document.getElementById('bars');
+slides.forEach(()=>{const i=document.createElement('i');i.appendChild(document.createElement('b'));bars.appendChild(i)});
+let cur=0;
+function go(n){cur=Math.max(0,Math.min(slides.length-1,n));
+ slides.forEach((s,i)=>{s.classList.toggle('on',i===cur);s.setAttribute('aria-hidden',i!==cur)});
+ [...bars.children].forEach((b,i)=>b.classList.toggle('done',i<=cur));
+ document.getElementById('hint').style.visibility=cur===0?'visible':'hidden';
+ document.getElementById('next').style.display=cur===slides.length-1?'none':'';
+ try{localStorage.setItem('wrapped26',cur)}catch(e){}}
+document.getElementById('next').onclick=()=>go(cur+1);
+document.getElementById('prev').onclick=()=>go(cur-1);
+document.getElementById('restart').onclick=()=>go(0);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+let sx=null;addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50){go(cur+(dx<0?1:-1));e.preventDefault()}sx=null});
+go(0);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
