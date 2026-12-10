@@ -1,6 +1,6 @@
 {
  "source": "Ironlog summary.md",
- "updated": "2026-12-09T21:13Z",
+ "updated": "2026-12-10T21:13Z",
  "sets": [
   {
    "date": "2026-11-20",
@@ -92,6 +92,20 @@
    "w": 230.0,
    "reps": 10,
    "rir": 0
+  },
+  {
+   "date": "2026-12-10",
+   "lift": "landmine",
+   "w": 23.5,
+   "reps": 8,
+   "rir": 2.0
+  },
+  {
+   "date": "2026-12-10",
+   "lift": "ohp",
+   "w": 55.0,
+   "reps": 3,
+   "rir": 1.0
   }
  ]
 }
