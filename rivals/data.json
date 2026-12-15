@@ -1,6 +1,6 @@
 {
  "source": "Ironlog summary.md",
- "updated": "2026-12-14T21:13Z",
+ "updated": "2026-12-15T21:13Z",
  "sets": [
   {
    "date": "2026-11-20",
@@ -132,6 +132,13 @@
    "date": "2026-12-14",
    "lift": "pushdown",
    "w": 27.5,
+   "reps": 10,
+   "rir": 0
+  },
+  {
+   "date": "2026-12-15",
+   "lift": "pulldown",
+   "w": 61.0,
    "reps": 10,
    "rir": 0
   }
