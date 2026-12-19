@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Upphaf</title>
+<meta name="theme-color" content="#14110f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#14110f;--card:#1e1916;--ink:#efe6da;--mute:#a3968a;--line:#352d27;--ember:#f26a2a;--glow:#ffd6aa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+main{max-width:720px;margin:0 auto;padding:16px 16px 120px}
+header{display:flex;align-items:center;gap:8px;min-height:52px}
+header h1{font-size:28px;margin:0;flex:1;letter-spacing:.01em}
+.iconbtn{min-width:44px;min-height:44px;border-radius:12px;display:grid;place-items:center;color:var(--mute);font-size:22px}
+.iconbtn:active{background:var(--card)}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;min-height:104px;display:flex;flex-direction:column;justify-content:space-between}
+.tile b{font-size:18px;line-height:1.2}
+.tile small{color:var(--mute)}
+.tile .dot{color:var(--ember);font-weight:600}
+.tile:active{border-color:var(--ember)}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--ember);color:#1a0d05;font-weight:700;border-radius:999px;padding:16px 22px;font-size:18px;box-shadow:0 6px 24px #0008}
+section.block{border-top:1px solid var(--line);padding:14px 0}
+section.block h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--ember);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.text{white-space:pre-wrap;min-height:24px}
+.text.empty{color:var(--mute);font-style:italic}
+textarea{width:100%;min-height:120px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;resize:vertical}
+input[type=text],select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px}
+.btn.primary{background:var(--ember);border-color:var(--ember);color:#1a0d05;font-weight:700}
+.btn.rec{border-color:var(--ember);color:var(--ember)}
+.btn.on{background:#5a1d08;color:var(--glow)}
+.idea{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+.idea:last-child{border-bottom:0}
+.idea div{flex:1}
+.idea small{display:block;color:var(--mute);font-size:13px}
+.sheet{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet .panel{background:var(--bg);border-top:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:720px;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.panel h3{margin:0 0 12px;font-size:20px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--card);border:1px solid var(--ember);padding:10px 16px;border-radius:12px;z-index:10}
+.list a{display:block;padding:14px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+label{display:block;color:var(--mute);font-size:14px;margin:12px 0 6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<button class="fab" id="fab">+ Idea</button>
+<input type="file" id="file" accept=".md,.txt,text/markdown,text/plain" hidden>
+<script>
+"use strict";
+const KEY="upphaf.v1";
+const SECTIONS=[["zone","Get in the zone"],["left","Where I left off"],["rules","Rules I've learned"]];
+const STARTERS=["Music","Training","Writing","Mods","Apps","Wikipedia","Church"];
+let state=load();
+let view={name:"home"};
+
+function blankCard(title){return{id:uid(),title,zone:"",left:"",rules:"",inbox:[],touched:Date.now()}}
+function uid(){return Math.random().toString(36).slice(2,10)}
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.cards))return s}catch(e){}
+  return{cards:STARTERS.map(blankCard),lastCard:null};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){toast("Couldn't save on this device")}}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function card(id){return state.cards.find(c=>c.id===id)}
+function stamp(ts){const d=new Date(ts),p=n=>String(n).padStart(2,"0");return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function ago(ts){const m=Math.round((Date.now()-ts)/60000);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";const d=Math.round(h/24);return d+(d==1?" day ago":" days ago")}
+function toast(t){const el=document.createElement("div");el.className="toast";el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2200)}
+
+/* ---------- audio memos (IndexedDB) ---------- */
+let dbP=null;
+function db(){if(!dbP)dbP=new Promise((res,rej)=>{const r=indexedDB.open("upphaf",1);r.onupgradeneeded=()=>r.result.createObjectStore("memos");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return dbP}
+async function putMemo(id,blob){const d=await db();return new Promise((res,rej)=>{const t=d.transaction("memos","readwrite");t.objectStore("memos").put(blob,id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function getMemo(id){const d=await db();return new Promise(res=>{const r=d.transaction("memos").objectStore("memos").get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)})}
+async function delMemo(id){try{const d=await db();d.transaction("memos","readwrite").objectStore("memos").delete(id)}catch(e){}}
+
+/* ---------- markdown in/out ---------- */
+function toMd(cards){
+  let o="# Upphaf\n";
+  for(const c of cards){
+    o+=`\n## ${c.title}\n`;
+    for(const[k,label]of SECTIONS)o+=`\n### ${label}\n${(c[k]||"").trim()}\n`;
+    o+=`\n### Ideas inbox\n`;
+    for(const i of c.inbox)o+=`- ${stamp(i.ts)} — ${i.text.replace(/\n/g," ")}${i.memo?` [memo:${i.memo}]`:""}\n`;
+  }
+  return o;
+}
+function fromMd(md){
+  const cards=[];let c=null,sec=null;
+  const labels=Object.fromEntries(SECTIONS.map(([k,l])=>[l.toLowerCase(),k]));
+  for(const raw of md.replace(/\r/g,"").split("\n")){
+    if(/^##\s+/.test(raw)&&!/^###/.test(raw)){c=blankCard(raw.replace(/^##\s+/,"").trim());cards.push(c);sec=null;continue}
+    if(!c)continue;
+    const h=raw.match(/^###\s+(.*)$/);
+    if(h){const l=h[1].trim().toLowerCase();sec=l.startsWith("ideas")?"inbox":(labels[l]||null);continue}
+    if(sec==="inbox"){
+      const m=raw.match(/^-\s+(?:(\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?)\s+—\s+)?(.*)$/);
+      if(m&&m[2].trim()){let text=m[2],memo=null;const mm=text.match(/\s*\[memo:([a-z0-9]+)\]\s*$/);if(mm){memo=mm[1];text=text.slice(0,mm.index)}
+        c.inbox.push({id:uid(),text:text.trim(),ts:m[1]?Date.parse(m[1].replace(" ","T"))||Date.now():Date.now(),memo})}
+    }else if(sec){c[sec]+=(c[sec]?"\n":"")+raw}
+  }
+  for(const x of cards)for(const[k]of SECTIONS)x[k]=x[k].trim();
+  return cards;
+}
+
+/* ---------- views ---------- */
+function render(){
+  const a=document.getElementById("app");
+  document.getElementById("fab").hidden=view.name==="settings";
+  if(view.name==="home")a.innerHTML=home();
+  else if(view.name==="card")a.innerHTML=cardView(card(view.id));
+  else if(view.name==="settings")a.innerHTML=settings();
+  window.scrollTo(0,0);
+}
+function home(){
+  const sorted=[...state.cards].sort((x,y)=>y.touched-x.touched);
+  return`<header><h1>Upphaf</h1><button class="iconbtn" data-act="settings" aria-label="Settings">⚙</button></header>
+  <p class="sub">What are you about to do?</p>
+  <div class="grid">${sorted.map(c=>`<button class="tile" data-open="${c.id}"><b>${esc(c.title)}</b>
+  <small>${c.inbox.length?`<span class="dot">${c.inbox.length} idea${c.inbox.length>1?"s":""}</span> · `:""}${ago(c.touched)}</small></button>`).join("")}</div>`;
+}
+function cardView(c){
+  if(!c){view={name:"home"};return home()}
+  return`<header><button class="iconbtn" data-act="home" aria-label="Back">←</button><h1>${esc(c.title)}</h1>
+  <button class="iconbtn" data-act="copy" aria-label="Copy card">⧉</button></header>
+  ${SECTIONS.map(([k,label])=>`<section class="block"><h2>${label}<button class="btn" data-edit="${k}">Edit</button></h2>
+  <div class="text ${c[k]?"":"empty"}">${c[k]?esc(c[k]):"Nothing yet."}</div></section>`).join("")}
+  <section class="block"><h2>Ideas inbox <span>${c.inbox.length}</span></h2>
+  ${c.inbox.length?c.inbox.map(i=>`<div class="idea"><div>${esc(i.text)||"<i>Voice memo</i>"}<small>${stamp(i.ts)}</small></div>
+  ${i.memo?`<button class="btn" data-play="${i.id}">▶</button>`:""}
+  <button class="btn" data-file="${i.id}" title="Move into Where I left off">↑</button>
+  <button class="btn" data-del="${i.id}" aria-label="Delete">✕</button></div>`).join(""):`<div class="text empty">Empty. Tap + Idea to catch one.</div>`}
+  </section>`;
+}
+function settings(){
+  return`<header><button class="iconbtn" data-act="home" aria-label="Back">←</button><h1>Settings</h1></header>
+  <div class="list">
+  <a href="#" data-act="export"><b>Save to Drive</b><br><small class="sub">Share Launchpad.md into your Hub folder so Claude can read it</small></a>
+  <a href="#" data-act="import"><b>Load from file</b><br><small class="sub">Pick Launchpad.md (from Drive) to replace these cards</small></a>
+  <a href="#" data-act="addcard"><b>Add a card</b></a>
+  ${state.cards.map(c=>`<a href="#" data-manage="${c.id}">${esc(c.title)} <small class="sub">rename or delete</small></a>`).join("")}
+  </div>`;
+}
+
+/* ---------- sheets ---------- */
+function sheet(html,onOpen){
+  const s=document.createElement("div");s.className="sheet";s.innerHTML=`<div class="panel">${html}</div>`;
+  s.addEventListener("click",e=>{if(e.target===s)close()});
+  function close(){stopAll();s.remove()}
+  document.body.appendChild(s);onOpen&&onOpen(s.querySelector(".panel"),close);return close;
+}
+let recog=null,rec=null,recStream=null;
+function stopAll(){try{recog&&recog.stop()}catch(e){}recog=null;try{rec&&rec.state!=="inactive"&&rec.stop()}catch(e){}recStream&&recStream.getTracks().forEach(t=>t.stop());recStream=null}
+
+function captureSheet(){
+  const pre=view.name==="card"?view.id:(state.lastCard&&card(state.lastCard)?state.lastCard:state.cards[0]?.id);
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  let memoBlob=null;
+  sheet(`<h3>Catch it before it goes</h3>
+  <select id="cCard">${state.cards.map(c=>`<option value="${c.id}" ${c.id===pre?"selected":""}>${esc(c.title)}</option>`).join("")}</select>
+  <label for="cText">The idea</label>
+  <textarea id="cText" placeholder="Type it, say it, or hum it"></textarea>
+  <div class="row">${SR?`<button class="btn rec" id="cTalk">🎙 Say it</button>`:""}<button class="btn rec" id="cHum">● Hum it</button><span id="cMemo" class="sub" style="align-self:center;margin:0"></span></div>
+  <div class="row"><button class="btn primary" id="cSave" style="flex:1">Save</button></div>`,(p,close)=>{
+    const ta=p.querySelector("#cText");setTimeout(()=>ta.focus(),50);
+    const talk=p.querySelector("#cTalk");
+    if(talk)talk.onclick=()=>{
+      if(recog){stopAll();talk.classList.remove("on");talk.textContent="🎙 Say it";return}
+      recog=new SR();recog.lang="en-GB";recog.interimResults=false;recog.continuous=true;
+      const base=ta.value;let said="";
+      recog.onresult=e=>{said="";for(const r of e.results)said+=r[0].transcript;ta.value=(base?base+" ":"")+said.trim()};
+      recog.onend=()=>{recog=null;talk.classList.remove("on");talk.textContent="🎙 Say it"};
+      recog.onerror=()=>toast("Mic not available");
+      recog.start();talk.classList.add("on");talk.textContent="■ Stop";
+    };
+    const hum=p.querySelector("#cHum"),memoLbl=p.querySelector("#cMemo");
+    hum.onclick=async()=>{
+      if(rec&&rec.state==="recording"){rec.stop();return}
+      try{recStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast("Mic not available");return}
+      const chunks=[];rec=new MediaRecorder(recStream);
+      rec.ondataavailable=e=>chunks.push(e.data);
+      rec.onstop=()=>{memoBlob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});recStream&&recStream.getTracks().forEach(t=>t.stop());recStream=null;
+        hum.classList.remove("on");hum.textContent="● Hum again";memoLbl.textContent="Memo saved ✓"};
+      rec.start();hum.classList.add("on");hum.textContent="■ Stop";memoLbl.textContent="Recording…";
+    };
+    p.querySelector("#cSave").onclick=async()=>{
+      if(rec&&rec.state==="recording"){rec.stop();await new Promise(r=>setTimeout(r,300))}
+      const text=ta.value.trim();
+      if(!text&&!memoBlob){toast("Nothing to save");return}
+      const c=card(p.querySelector("#cCard").value);
+      const item={id:uid(),text,ts:Date.now(),memo:null};
+      if(memoBlob){item.memo=uid();try{await putMemo(item.memo,memoBlob)}catch(e){item.memo=null;toast("Memo couldn't be stored")}}
+      c.inbox.unshift(item);c.touched=Date.now();state.lastCard=c.id;save();close();render();toast("Caught → "+c.title);
+    };
+  });
+}
+function editSheet(c,k){
+  const label=SECTIONS.find(s=>s[0]===k)[1];
+  sheet(`<h3>${esc(c.title)} · ${label}</h3><textarea id="eText" style="min-height:45vh">${esc(c[k])}</textarea>
+  <div class="row"><button class="btn primary" id="eSave" style="flex:1">Save</button></div>`,(p,close)=>{
+    p.querySelector("#eSave").onclick=()=>{c[k]=p.querySelector("#eText").value.trim();c.touched=Date.now();save();close();render()};
+  });
+}
+function manageSheet(c){
+  sheet(`<h3>${esc(c.title)}</h3><label for="mName">Name</label><input type="text" id="mName" value="${esc(c.title)}">
+  <div class="row"><button class="btn primary" id="mSave" style="flex:1">Rename</button><button class="btn" id="mDel">Delete card</button></div>`,(p,close)=>{
+    p.querySelector("#mSave").onclick=()=>{const v=p.querySelector("#mName").value.trim();if(v){c.title=v;save()}close();render()};
+    p.querySelector("#mDel").onclick=()=>{if(confirm(`Delete ${c.title} and its ideas?`)){c.inbox.forEach(i=>i.memo&&delMemo(i.memo));state.cards=state.cards.filter(x=>x!==c);save()}close();render()};
+  });
+}
+
+/* ---------- actions ---------- */
+async function exportMd(){
+  const md=toMd(state.cards);
+  const file=new File([md],"Launchpad.md",{type:"text/markdown"});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Launchpad.md"});return}}catch(e){if(e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download="Launchpad.md";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+document.getElementById("file").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const cards=fromMd(await f.text());
+  if(!cards.length){toast("No cards found in that file");return}
+  if(!confirm(`Replace your cards with the ${cards.length} in ${f.name}?`))return;
+  state.cards=cards;save();view={name:"home"};render();toast("Loaded "+cards.length+" cards");
+});
+document.getElementById("fab").onclick=captureSheet;
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-open],[data-act],[data-edit],[data-del],[data-play],[data-file],[data-manage]");if(!t)return;
+  e.preventDefault();const d=t.dataset;
+  if(d.open){go({name:"card",id:d.open});const c=card(d.open);c.touched=Date.now();state.lastCard=c.id;save();return}
+  if(d.manage)return manageSheet(card(d.manage));
+  const c=view.name==="card"?card(view.id):null;
+  if(d.edit)return editSheet(c,d.edit);
+  if(d.del){const i=c.inbox.find(x=>x.id===d.del);i.memo&&delMemo(i.memo);c.inbox=c.inbox.filter(x=>x!==i);save();render();return}
+  if(d.file){const i=c.inbox.find(x=>x.id===d.file);c.left=(c.left?c.left+"\n":"")+"- "+(i.text||"Voice memo ("+stamp(i.ts)+")");if(!i.memo)c.inbox=c.inbox.filter(x=>x!==i);save();render();toast("Moved into Where I left off");return}
+  if(d.play){const i=c.inbox.find(x=>x.id===d.play);const b=await getMemo(i.memo);if(!b){toast("Memo isn't on this device");return}const au=new Audio(URL.createObjectURL(b));au.play();return}
+  switch(d.act){
+    case"home":if(history.state&&history.state.u)history.back();else{view={name:"home"};render()}break;
+    case"settings":go({name:"settings"});break;
+    case"export":exportMd();break;
+    case"import":document.getElementById("file").click();break;
+    case"addcard":{const n=prompt("Name for the new card");if(n&&n.trim()){state.cards.push(blankCard(n.trim()));save();render()}break}
+    case"copy":try{await navigator.clipboard.writeText(toMd([c]));toast("Card copied, paste it to Claude")}catch(err){toast("Couldn't copy")}break;
+  }
+});
+function go(v){if(view.name==="home")history.pushState({u:1},"");view=v;render()}
+window.addEventListener("popstate",()=>{if(view.name!=="home"){view={name:"home"};render()}});
+render();
+if(location.hash==="#capture")captureSheet();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
